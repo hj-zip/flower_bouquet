@@ -1,0 +1,3593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bioluminescent Lily — Soft Glow & Interactive Aura</title>
+  <!-- Tailwind CSS for clean glassmorphic UI controls -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #020308;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #e2e8f0;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    /* Custom sleek range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #60a5fa;
+      box-shadow: 0 0 12px rgba(96, 165, 250, 0.9);
+      border: 2px solid #ffffff;
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background: #93c5fd;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #60a5fa;
+      box-shadow: 0 0 12px rgba(96, 165, 250, 0.9);
+      border: 2px solid #ffffff;
+      cursor: pointer;
+    }
+
+    /* Glassmorphic panel transitions */
+    .glass-panel {
+      background: rgba(8, 12, 26, 0.68);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(125, 165, 255, 0.18);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .panel-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px) scale(0.97);
+    }
+
+    /* Subtle floating hint pill */
+    @keyframes fadePulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.85; }
+    }
+    .hint-pulse {
+      animation: fadePulse 4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Main Fullscreen Interactive Canvas -->
+  <canvas id="stage"></canvas>
+
+  <!-- Top-Left Subtle Title & Interaction Hint (Hidden on initial launch until toggled) -->
+  <div id="headerBadge" class="fixed top-4 left-4 sm:top-6 sm:left-6 z-20 pointer-events-none opacity-0 transition-opacity duration-300">
+    <div class="flex items-center gap-2.5">
+      <span class="w-2 h-2 rounded-full bg-blue-400 shadow-[0_0_10px_#60a5fa]"></span>
+      <h1 class="text-xs sm:text-sm font-medium tracking-widest uppercase text-blue-100/90">
+        Bioluminescent Lily
+      </h1>
+    </div>
+    <p class="text-[11px] text-slate-400/80 mt-1 hint-pulse">
+      Click for aura burst &bull; Double-click to re-bloom &bull; Scroll to zoom
+    </p>
+  </div>
+
+  <!-- Top-Right Minimal Floating Toggle Button (Opens Control Drawer on Click) -->
+  <div class="fixed top-4 right-4 sm:top-6 sm:right-6 z-30 flex items-center gap-2">
+    <button
+      id="toggleUiBtn"
+      title="Open Controls (H)"
+      class="glass-panel px-3.5 py-2 rounded-full text-xs font-medium text-blue-100/90 hover:text-white hover:border-blue-400/40 active:scale-95 transition flex items-center gap-2 cursor-pointer"
+    >
+      <svg id="eyeIcon" class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+      </svg>
+      <span id="toggleBtnLabel">Controls</span>
+    </button>
+  </div>
+
+  <!-- Collapsible Glassmorphic Control Panel (Starts Hidden on Initial Launch) -->
+  <aside
+    id="controlPanel"
+    class="glass-panel panel-hidden fixed bottom-4 right-4 left-4 sm:left-auto sm:bottom-6 sm:right-6 sm:w-80 rounded-2xl p-4 sm:p-5 z-20 max-h-[85vh] overflow-y-auto"
+  >
+    <div class="flex items-center justify-between pb-3 mb-3.5 border-b border-slate-700/50">
+      <span class="text-xs font-semibold uppercase tracking-wider text-blue-200/90">Aura &amp; Bloom Studio</span>
+      <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-400/20">H to hide</span>
+    </div>
+
+    <div class="space-y-3.5">
+      <!-- Bloom Action Row: Auto-Bloom Toggle & Re-Bloom Trigger -->
+      <div class="flex items-center justify-between gap-2 bg-slate-900/55 p-2 rounded-xl border border-slate-700/50">
+        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-200 font-medium pl-1">
+          <input
+            id="autoBloomToggle"
+            type="checkbox"
+            checked
+            class="w-3.5 h-3.5 accent-blue-500 rounded cursor-pointer"
+          />
+          <span>Auto-Bloom Cycle</span>
+        </label>
+
+        <button
+          id="rebloomBtn"
+          class="px-3 py-1.5 rounded-lg bg-blue-500/25 hover:bg-blue-500/40 border border-blue-400/40 text-[11px] font-medium text-blue-100 shadow-[0_0_12px_rgba(59,130,246,0.28)] transition active:scale-95 cursor-pointer flex items-center gap-1.5"
+        >
+          <svg class="w-3.5 h-3.5 text-blue-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Re-Bloom</span>
+        </button>
+      </div>
+
+      <!-- Flower Count Slider -->
+      <div>
+        <div class="flex justify-between text-xs mb-1.5">
+          <label for="flowerCountSlider" class="text-slate-300 font-medium">Flower Count</label>
+          <span id="flowerCountVal" class="text-blue-300 font-mono">6 Lilies</span>
+        </div>
+        <input id="flowerCountSlider" type="range" min="1" max="9" value="6" />
+      </div>
+
+      <!-- Blush English Garden Roses Toggle -->
+      <div class="flex items-center justify-between gap-2 bg-slate-900/55 p-2 rounded-xl border border-slate-700/50">
+        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-200 font-medium pl-1">
+          <input
+            id="roseToggle"
+            type="checkbox"
+            checked
+            class="w-3.5 h-3.5 accent-pink-300 rounded cursor-pointer"
+          />
+          <span>Blush Garden Roses</span>
+        </label>
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-pink-400/15 text-pink-200 border border-pink-300/25">English</span>
+      </div>
+
+      <!-- Feathery Plume Sprigs Toggle & Density -->
+      <div class="flex items-center justify-between gap-2 bg-slate-900/55 p-2 rounded-xl border border-slate-700/50">
+        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-200 font-medium pl-1">
+          <input
+            id="plumeToggle"
+            type="checkbox"
+            checked
+            class="w-3.5 h-3.5 accent-purple-400 rounded cursor-pointer"
+          />
+          <span>Lavender Mist Plumes</span>
+        </label>
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-200 border border-purple-400/25">Astilbe</span>
+      </div>
+
+      <!-- Crimson-Ice Peonies Toggle -->
+      <div class="flex items-center justify-between gap-2 bg-slate-900/55 p-2 rounded-xl border border-slate-700/50">
+        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-200 font-medium pl-1">
+          <input
+            id="peonyToggle"
+            type="checkbox"
+            checked
+            class="w-3.5 h-3.5 accent-rose-400 rounded cursor-pointer"
+          />
+          <span>Crimson-Ice Peonies</span>
+        </label>
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-200 border border-rose-400/25">Scanline</span>
+      </div>
+
+      <!-- Blush Garden Roses Toggle -->
+      <div class="flex items-center justify-between gap-2 bg-slate-900/55 p-2 rounded-xl border border-slate-700/50">
+        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-200 font-medium pl-1">
+          <input
+            id="gardenRoseToggle"
+            type="checkbox"
+            checked
+            class="w-3.5 h-3.5 accent-pink-300 rounded cursor-pointer"
+          />
+          <span>Blush Garden Roses</span>
+        </label>
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-pink-400/15 text-pink-200 border border-pink-300/25">Cabbage Rose</span>
+      </div>
+
+      <!-- Obsidian Star Blossoms Toggle -->
+      <div class="flex items-center justify-between gap-2 bg-slate-900/55 p-2 rounded-xl border border-slate-700/50">
+        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-200 font-medium pl-1">
+          <input
+            id="obsidianStarToggle"
+            type="checkbox"
+            checked
+            class="w-3.5 h-3.5 accent-slate-200 rounded cursor-pointer"
+          />
+          <span>Obsidian Star Blossoms</span>
+        </label>
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-300/15 text-slate-200 border border-slate-300/30">Nocturne</span>
+      </div>
+
+      <!-- Braille Matrix Roses Toggle -->
+      <div class="flex items-center justify-between gap-2 bg-slate-900/55 p-2 rounded-xl border border-slate-700/50">
+        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-200 font-medium pl-1">
+          <input
+            id="brailleRoseToggle"
+            type="checkbox"
+            checked
+            class="w-3.5 h-3.5 accent-sky-200 rounded cursor-pointer"
+          />
+          <span>Braille Matrix Roses</span>
+        </label>
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-300/15 text-sky-200 border border-sky-300/30">Dot-Grid</span>
+      </div>
+
+      <!-- Pointillist Stipple Blossoms Toggle -->
+      <div class="flex items-center justify-between gap-2 bg-slate-900/55 p-2 rounded-xl border border-slate-700/50">
+        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-200 font-medium pl-1">
+          <input
+            id="stippleToggle"
+            type="checkbox"
+            checked
+            class="w-3.5 h-3.5 accent-slate-100 rounded cursor-pointer"
+          />
+          <span>Stippled Silk Blossoms</span>
+        </label>
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-200 border border-white/25">Pointillist</span>
+      </div>
+
+      <!-- Meteor Shower Backdrop Toggle -->
+      <div class="flex items-center justify-between gap-2 bg-slate-900/55 p-2 rounded-xl border border-slate-700/50">
+        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-200 font-medium pl-1">
+          <input
+            id="meteorToggle"
+            type="checkbox"
+            checked
+            class="w-3.5 h-3.5 accent-slate-200 rounded cursor-pointer"
+          />
+          <span>Meteor Shower Backdrop</span>
+        </label>
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-400/15 text-slate-200 border border-slate-400/25">Cosmos</span>
+      </div>
+
+      <!-- Sparkling Starbursts Toggle -->
+      <div class="flex items-center justify-between gap-2 bg-slate-900/55 p-2 rounded-xl border border-slate-700/50">
+        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-200 font-medium pl-1">
+          <input
+            id="starburstToggle"
+            type="checkbox"
+            checked
+            class="w-3.5 h-3.5 accent-white rounded cursor-pointer"
+          />
+          <span>Twinkling Starbursts</span>
+        </label>
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-100 border border-white/25">Flare</span>
+      </div>
+
+      <!-- Bloom Progress Slider -->
+      <div>
+        <div class="flex justify-between text-xs mb-1.5">
+          <label for="bloomSlider" class="text-slate-300 font-medium">Bloom Progress</label>
+          <span id="bloomVal" class="text-blue-300 font-mono">0%</span>
+        </div>
+        <input id="bloomSlider" type="range" min="0" max="100" value="0" />
+      </div>
+
+      <!-- Bloom & Pulse Speed -->
+      <div>
+        <div class="flex justify-between text-xs mb-1.5">
+          <label for="pulseSlider" class="text-slate-300 font-medium">Bloom &amp; Pulse Speed</label>
+          <span id="pulseVal" class="text-blue-300 font-mono">1.0x</span>
+        </div>
+        <input id="pulseSlider" type="range" min="2" max="30" value="10" />
+      </div>
+
+      <!-- Soft Glow Intensity -->
+      <div>
+        <div class="flex justify-between text-xs mb-1.5">
+          <label for="glowSlider" class="text-slate-300 font-medium">Soft Glow Intensity</label>
+          <span id="glowVal" class="text-blue-300 font-mono">72%</span>
+        </div>
+        <input id="glowSlider" type="range" min="0" max="150" value="72" />
+      </div>
+
+      <!-- Floating Particles Density -->
+      <div>
+        <div class="flex justify-between text-xs mb-1.5">
+          <label for="particleSlider" class="text-slate-300 font-medium">Biolume Spores Density</label>
+          <span id="particleVal" class="text-blue-300 font-mono">95</span>
+        </div>
+        <input id="particleSlider" type="range" min="0" max="220" value="95" />
+      </div>
+
+      <!-- Color Shift / Hue Aura Presets -->
+      <div>
+        <div class="flex justify-between text-xs mb-2">
+          <span class="text-slate-300 font-medium">Aura Color Palette</span>
+          <span id="paletteName" class="text-blue-300 text-[11px]">Original Blue</span>
+        </div>
+        <div class="grid grid-cols-4 gap-2" id="paletteGrid">
+          <button
+            data-hue="0"
+            data-name="Original Blue"
+            data-accent="#60a5fa"
+            class="palette-btn active-palette group flex flex-col items-center gap-1 p-1.5 rounded-xl bg-blue-500/20 border border-blue-400/60 transition cursor-pointer"
+          >
+            <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-indigo-700 via-blue-500 to-white shadow-[0_0_10px_#3b82f6]"></span>
+            <span class="text-[10px] text-blue-100">Cobalt</span>
+          </button>
+
+          <button
+            data-hue="-25"
+            data-name="Cyan Ice"
+            data-accent="#22d3ee"
+            class="palette-btn flex flex-col items-center gap-1 p-1.5 rounded-xl bg-slate-800/40 border border-slate-700/50 hover:border-cyan-400/50 transition cursor-pointer"
+          >
+            <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-sky-700 via-cyan-400 to-white shadow-[0_0_10px_#22d3ee]"></span>
+            <span class="text-[10px] text-slate-300">Cyan Ice</span>
+          </button>
+
+          <button
+            data-hue="42"
+            data-name="Violet Dusk"
+            data-accent="#c084fc"
+            class="palette-btn flex flex-col items-center gap-1 p-1.5 rounded-xl bg-slate-800/40 border border-slate-700/50 hover:border-purple-400/50 transition cursor-pointer"
+          >
+            <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-purple-800 via-fuchsia-500 to-white shadow-[0_0_10px_#c084fc]"></span>
+            <span class="text-[10px] text-slate-300">Violet</span>
+          </button>
+
+          <button
+            data-hue="-78"
+            data-name="Emerald Biolume"
+            data-accent="#34d399"
+            class="palette-btn flex flex-col items-center gap-1 p-1.5 rounded-xl bg-slate-800/40 border border-slate-700/50 hover:border-emerald-400/50 transition cursor-pointer"
+          >
+            <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-teal-800 via-emerald-400 to-white shadow-[0_0_10px_#34d399]"></span>
+            <span class="text-[10px] text-slate-300">Emerald</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Action Buttons: Upload Custom Image, Reset Procedural Mode & Save PNG Snapshot -->
+      <div class="pt-2 border-t border-slate-700/50 space-y-2">
+        <div class="grid grid-cols-2 gap-2.5">
+          <label
+            for="imageUpload"
+            class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/70 hover:bg-slate-700/80 border border-slate-600/50 text-xs font-medium text-slate-200 transition cursor-pointer active:scale-95"
+          >
+            <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Load Image</span>
+            <input id="imageUpload" type="file" accept="image/*" class="hidden" />
+          </label>
+
+          <button
+            id="snapshotBtn"
+            class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600/80 hover:bg-blue-500 border border-blue-400/40 text-xs font-medium text-white shadow-[0_0_15px_rgba(37,99,235,0.4)] transition cursor-pointer active:scale-95"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>Save PNG</span>
+          </button>
+        </div>
+
+        <button
+          id="resetProceduralBtn"
+          class="hidden w-full items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/40 text-xs font-medium text-indigo-100 transition cursor-pointer active:scale-95"
+        >
+          <svg class="w-3.5 h-3.5 text-indigo-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364l-1.414-1.414M7.05 7.05L5.636 5.636m12.728 0l-1.414 1.414M7.05 16.95l-1.414 1.414" />
+          </svg>
+          <span>Return to Procedural Lily Cluster</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast Notification Pill (replaces alert) -->
+  <div
+    id="toast"
+    class="fixed top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full glass-panel text-xs font-medium text-blue-100 opacity-0 pointer-events-none transition-opacity duration-300"
+  >
+    Snapshot saved!
+  </div>
+
+  <script>
+    /**
+     * Bioluminescent Lily — Interactive Blooming Halftone & Soft Glow Engine
+     * Features real-time procedural halftone matrix rendering of a staggered botanical cluster
+     * whose curled petals and glowing stamens physically unfurl from bud to full bloom,
+     * paired with multi-pass soft bloom, spatial parallax, and interactive spores.
+     */
+    (function () {
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+
+      // Offscreen buffers for real-time halftone flower painting & multi-pass bloom
+      const sourcePaintCanvas = document.createElement('canvas');
+      const sourcePaintCtx = sourcePaintCanvas.getContext('2d');
+
+      const sharpCanvas = document.createElement('canvas');
+      const sharpCtx = sharpCanvas.getContext('2d');
+
+      const peonyPaintCanvas = document.createElement('canvas');
+      const peonyPaintCtx = peonyPaintCanvas.getContext('2d');
+
+      // Reusable isolated offscreen buffer for scanline peony dithering (avoids per-frame allocation)
+      const peonyIsoCanvas = document.createElement('canvas');
+      const peonyIsoCtx = peonyIsoCanvas.getContext('2d');
+
+      const blurNearCanvas = document.createElement('canvas');
+      const blurNearCtx = blurNearCanvas.getContext('2d');
+
+      const blurWideCanvas = document.createElement('canvas');
+      const blurWideCtx = blurWideCanvas.getContext('2d');
+
+      // Expanded internal procedural render resolution for generous non-overlapping flower spacing
+      const PROC_W = 1180;
+      const PROC_H = 1000;
+      const BLOOM_PAD = 96;
+
+      // Global botanical scale multiplier (+8% larger flowers across all clusters)
+      const FLOWER_SIZE_BOOST = 1.08;
+
+      // Application State
+      const state = {
+        width: window.innerWidth,
+        height: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+        time: 0,
+        bloomProgress: 0.0,
+        bloomPhaseTime: 0.0,
+        cycleDuration: 11.0,
+        autoBloom: true,
+        flowerCount: 6,
+        showRoses: true,
+        showPlumes: true,
+        showPeonies: true,
+        showGardenRoses: true,
+        showObsidianStars: true,
+        showBrailleRoses: true,
+        showStippleFlowers: true,
+        showMeteors: true,
+        showStarbursts: true,
+        glowIntensity: 0.72,
+        pulseSpeed: 1.0,
+        targetParticleCount: 95,
+        hueShift: 0,
+        accentColor: '#60a5fa',
+        uiVisible: false,
+        customMode: false,
+        customImage: null,
+        // Pointer tracking for interactive aura sparkles & gentle spore swirl
+        pointer: {
+          x: window.innerWidth / 2,
+          y: window.innerHeight / 2,
+          normX: 0,
+          normY: 0,
+          smoothX: 0,
+          smoothY: 0,
+          active: false
+        },
+        // Anchored bouquet spatial 3D parallax & zoom state
+        bouquet: {
+          zoom: 1.0,
+          targetZoom: 1.0
+        }
+      };
+
+      // Staggered multi-flower cluster layout across 1180x1000 space (+8% flower scale, generous separation)
+      const LILY_CLUSTER = [
+        // 1. Primary Hero Upper Luminous White/Ice-Blue Lily
+        {
+          id: 'hero-upper',
+          cx: 585, cy: 350,
+          zDepth: 1.15,
+          scale: 1.04 * FLOWER_SIZE_BOOST,
+          rotation: -0.05,
+          theme: 'white',
+          delay: 0.0,
+          swayFreq: 1.05,
+          swayAmp: 7.0,
+          phaseOffset: 0.2,
+          stemStart: [588, 960],
+          stemCtrl: [555, 655]
+        },
+        // 2. Primary Hero Lower Deep Cobalt Lily
+        {
+          id: 'hero-lower',
+          cx: 590, cy: 635,
+          zDepth: 1.05,
+          scale: 0.98 * FLOWER_SIZE_BOOST,
+          rotation: 0.14,
+          theme: 'cobalt',
+          delay: 0.10,
+          swayFreq: 0.95,
+          swayAmp: 6.0,
+          phaseOffset: 1.7,
+          stemStart: [594, 960],
+          stemCtrl: [608, 795]
+        },
+        // 3. Left Satellite Ice-Cyan Lily
+        {
+          id: 'left-satellite',
+          cx: 280, cy: 485,
+          zDepth: 0.72,
+          scale: 0.74 * FLOWER_SIZE_BOOST,
+          rotation: -0.46,
+          theme: 'cyan',
+          delay: 0.18,
+          swayFreq: 1.25,
+          swayAmp: 8.5,
+          phaseOffset: 3.1,
+          stemStart: [574, 960],
+          stemCtrl: [375, 735]
+        },
+        // 4. Right Satellite Luminous White-Violet Lily
+        {
+          id: 'right-satellite',
+          cx: 900, cy: 460,
+          zDepth: 0.76,
+          scale: 0.76 * FLOWER_SIZE_BOOST,
+          rotation: 0.44,
+          theme: 'white',
+          delay: 0.24,
+          swayFreq: 1.18,
+          swayAmp: 8.0,
+          phaseOffset: 4.4,
+          stemStart: [606, 960],
+          stemCtrl: [810, 720]
+        },
+        // 5. Upper-Left Crown Cobalt Blossom
+        {
+          id: 'crown-top',
+          cx: 395, cy: 185,
+          zDepth: 0.52,
+          scale: 0.62 * FLOWER_SIZE_BOOST,
+          rotation: -0.26,
+          theme: 'cobalt',
+          delay: 0.30,
+          swayFreq: 1.35,
+          swayAmp: 9.5,
+          phaseOffset: 2.3,
+          stemStart: [580, 960],
+          stemCtrl: [452, 555]
+        },
+        // 6. Lower Right Cyan-Cobalt Blossom
+        {
+          id: 'lower-right',
+          cx: 840, cy: 735,
+          zDepth: 0.64,
+          scale: 0.66 * FLOWER_SIZE_BOOST,
+          rotation: 0.56,
+          theme: 'cyan',
+          delay: 0.35,
+          swayFreq: 1.15,
+          swayAmp: 8.0,
+          phaseOffset: 5.2,
+          stemStart: [610, 960],
+          stemCtrl: [760, 860]
+        },
+        // 7. Upper Right Starlight Bud/Blossom
+        {
+          id: 'upper-right',
+          cx: 785, cy: 190,
+          zDepth: 0.48,
+          scale: 0.60 * FLOWER_SIZE_BOOST,
+          rotation: 0.32,
+          theme: 'cyan',
+          delay: 0.40,
+          swayFreq: 1.4,
+          swayAmp: 9.0,
+          phaseOffset: 0.9,
+          stemStart: [598, 960],
+          stemCtrl: [735, 565]
+        },
+        // 8. Lower Left Deep Cobalt Blossom
+        {
+          id: 'lower-left',
+          cx: 335, cy: 745,
+          zDepth: 0.58,
+          scale: 0.64 * FLOWER_SIZE_BOOST,
+          rotation: -0.58,
+          theme: 'cobalt',
+          delay: 0.44,
+          swayFreq: 1.22,
+          swayAmp: 7.5,
+          phaseOffset: 3.9,
+          stemStart: [570, 960],
+          stemCtrl: [420, 865]
+        },
+        // 9. High Center Ethereal Crown Blossom
+        {
+          id: 'high-center',
+          cx: 590, cy: 125,
+          zDepth: 0.42,
+          scale: 0.54 * FLOWER_SIZE_BOOST,
+          rotation: 0.05,
+          theme: 'white',
+          delay: 0.48,
+          swayFreq: 1.48,
+          swayAmp: 10.0,
+          phaseOffset: 1.4,
+          stemStart: [590, 960],
+          stemCtrl: [572, 520]
+        }
+      ];
+
+      // Blush English Garden Roses (cupped peach-blush & rose-pink multi-layered ruffled petals)
+      const ROSE_CLUSTER = [
+        {
+          id: 'rose-blush-left-upper',
+          cx: 170, cy: 155,
+          zDepth: 0.92,
+          scale: 0.96 * FLOWER_SIZE_BOOST,
+          rotation: -0.24,
+          tiltAngle: 0.42,
+          delay: 0.08,
+          swayFreq: 0.94,
+          swayAmp: 8.0,
+          phaseOffset: 0.5,
+          stemStart: [555, 960],
+          stemCtrl: [295, 560]
+        },
+        {
+          id: 'rose-blush-right-lower',
+          cx: 1015, cy: 720,
+          zDepth: 1.16,
+          scale: 1.02 * FLOWER_SIZE_BOOST,
+          rotation: 0.22,
+          tiltAngle: -0.18,
+          delay: 0.16,
+          swayFreq: 1.02,
+          swayAmp: 7.5,
+          phaseOffset: 2.1,
+          stemStart: [626, 960],
+          stemCtrl: [885, 845]
+        },
+        {
+          id: 'rose-blush-top-right',
+          cx: 970, cy: 150,
+          zDepth: 0.86,
+          scale: 0.88 * FLOWER_SIZE_BOOST,
+          rotation: 0.30,
+          tiltAngle: -0.35,
+          delay: 0.24,
+          swayFreq: 1.10,
+          swayAmp: 8.5,
+          phaseOffset: 3.8,
+          stemStart: [618, 960],
+          stemCtrl: [865, 540]
+        }
+      ];
+
+      // Feathery Lavender & Warm Golden-Cream Panicle Plumes fanned out cleanly in the background
+      const PLUME_CLUSTER = [
+        {
+          id: 'plume-left-tall',
+          baseX: 550, baseY: 960,
+          tipX: 255, tipY: 135,
+          zDepth: 0.34,
+          scale: 1.08 * FLOWER_SIZE_BOOST,
+          delay: 0.08,
+          swayFreq: 0.92,
+          swayAmp: 11.0,
+          phaseOffset: 0.7
+        },
+        {
+          id: 'plume-right-tall',
+          baseX: 628, baseY: 960,
+          tipX: 925, tipY: 145,
+          zDepth: 0.36,
+          scale: 1.05 * FLOWER_SIZE_BOOST,
+          delay: 0.16,
+          swayFreq: 1.04,
+          swayAmp: 10.5,
+          phaseOffset: 2.5
+        },
+        {
+          id: 'plume-center-back',
+          baseX: 590, baseY: 960,
+          tipX: 590, tipY: 75,
+          zDepth: 0.28,
+          scale: 0.98 * FLOWER_SIZE_BOOST,
+          delay: 0.22,
+          swayFreq: 0.86,
+          swayAmp: 9.5,
+          phaseOffset: 4.1
+        }
+      ];
+
+      // Crimson-Coral & Electric Ice-Blue Ruffled Peonies placed in dedicated open outer pockets
+      const PEONY_CLUSTER = [
+        {
+          id: 'peony-scanline-left',
+          cx: 165, cy: 365,
+          zDepth: 0.88,
+          scale: 0.96 * FLOWER_SIZE_BOOST,
+          rotation: -0.22,
+          scanline: true,
+          delay: 0.06,
+          swayFreq: 0.96,
+          swayAmp: 8.0,
+          phaseOffset: 0.9,
+          stemStart: [558, 960],
+          stemCtrl: [295, 675]
+        },
+        {
+          id: 'peony-velvet-right',
+          cx: 1015, cy: 525,
+          zDepth: 1.18,
+          scale: 0.94 * FLOWER_SIZE_BOOST,
+          rotation: 0.28,
+          scanline: false,
+          delay: 0.14,
+          swayFreq: 1.08,
+          swayAmp: 7.5,
+          phaseOffset: 2.6,
+          stemStart: [622, 960],
+          stemCtrl: [875, 760]
+        },
+        {
+          id: 'peony-velvet-lower-left',
+          cx: 155, cy: 675,
+          zDepth: 1.12,
+          scale: 0.84 * FLOWER_SIZE_BOOST,
+          rotation: -0.34,
+          scanline: false,
+          delay: 0.22,
+          swayFreq: 1.14,
+          swayAmp: 7.0,
+          phaseOffset: 4.3,
+          stemStart: [560, 960],
+          stemCtrl: [305, 835]
+        }
+      ];
+
+      // Translucent White Stippled / Pointillist Silk Wild-Rose Blossoms in dedicated open pockets
+      const STIPPLE_CLUSTER = [
+        {
+          id: 'stipple-upper-right',
+          cx: 965, cy: 315,
+          zDepth: 0.96,
+          scale: 0.88 * FLOWER_SIZE_BOOST,
+          rotation: 0.24,
+          delay: 0.12,
+          swayFreq: 1.02,
+          swayAmp: 8.0,
+          phaseOffset: 1.3,
+          stemStart: [614, 960],
+          stemCtrl: [845, 645]
+        },
+        {
+          id: 'stipple-lower-center-left',
+          cx: 455, cy: 855,
+          zDepth: 1.16,
+          scale: 0.82 * FLOWER_SIZE_BOOST,
+          rotation: -0.28,
+          delay: 0.20,
+          swayFreq: 1.12,
+          swayAmp: 7.0,
+          phaseOffset: 3.5,
+          stemStart: [576, 960],
+          stemCtrl: [505, 915]
+        }
+      ];
+
+      // Pastel Blush & Peachy-Coral English Garden Roses (Cabbage Roses) in dedicated non-overlapping pockets
+      const GARDEN_ROSE_CLUSTER = [
+        {
+          id: 'garden-rose-upper-left',
+          cx: 395, cy: 335,
+          zDepth: 1.08,
+          scale: 0.92,
+          rotation: -0.24,
+          tiltAngle: 0.35,
+          delay: 0.08,
+          swayFreq: 0.94,
+          swayAmp: 7.0,
+          phaseOffset: 0.6,
+          stemStart: [570, 965],
+          stemCtrl: [445, 650]
+        },
+        {
+          id: 'garden-rose-mid-right',
+          cx: 790, cy: 590,
+          zDepth: 1.16,
+          scale: 0.94,
+          rotation: 0.32,
+          tiltAngle: -0.28,
+          delay: 0.16,
+          swayFreq: 1.02,
+          swayAmp: 7.2,
+          phaseOffset: 2.2,
+          stemStart: [610, 965],
+          stemCtrl: [730, 775]
+        },
+        {
+          id: 'garden-rose-lower-left-mid',
+          cx: 435, cy: 645,
+          zDepth: 1.14,
+          scale: 0.88,
+          rotation: -0.18,
+          tiltAngle: -0.32,
+          delay: 0.24,
+          swayFreq: 1.08,
+          swayAmp: 6.8,
+          phaseOffset: 3.8,
+          stemStart: [574, 965],
+          stemCtrl: [480, 810]
+        }
+      ];
+
+      // High-Contrast Obsidian Star Blossoms with Jagged Starburst White Throats & Curved Petal Tips
+      const OBSIDIAN_STAR_CLUSTER = [
+        {
+          id: 'obsidian-star-upper-right',
+          cx: 735, cy: 345,
+          zDepth: 1.12,
+          scale: 0.92 * FLOWER_SIZE_BOOST,
+          rotation: 0.14,
+          delay: 0.10,
+          swayFreq: 0.98,
+          swayAmp: 7.5,
+          phaseOffset: 0.8,
+          stemStart: [602, 960],
+          stemCtrl: [695, 650]
+        },
+        {
+          id: 'obsidian-star-mid-left',
+          cx: 430, cy: 495,
+          zDepth: 1.18,
+          scale: 0.88 * FLOWER_SIZE_BOOST,
+          rotation: -0.22,
+          delay: 0.18,
+          swayFreq: 1.06,
+          swayAmp: 7.0,
+          phaseOffset: 2.4,
+          stemStart: [578, 960],
+          stemCtrl: [485, 730]
+        },
+        {
+          id: 'obsidian-star-lower-right',
+          cx: 720, cy: 845,
+          zDepth: 1.22,
+          scale: 0.98 * FLOWER_SIZE_BOOST,
+          rotation: 0.28,
+          delay: 0.26,
+          swayFreq: 1.12,
+          swayAmp: 6.5,
+          phaseOffset: 4.0,
+          stemStart: [604, 960],
+          stemCtrl: [675, 905]
+        },
+        {
+          id: 'obsidian-star-bottom-left',
+          cx: 215, cy: 865,
+          zDepth: 1.06,
+          scale: 0.84 * FLOWER_SIZE_BOOST,
+          rotation: -0.34,
+          delay: 0.32,
+          swayFreq: 1.16,
+          swayAmp: 6.8,
+          phaseOffset: 5.1,
+          stemStart: [566, 960],
+          stemCtrl: [365, 920]
+        }
+      ];
+
+      // 2x4 Braille Dot-Matrix Roses (cupped rose head, wide sepals, tall stem & single side leaf)
+      const BRAILLE_ROSE_CLUSTER = [
+        {
+          id: 'braille-rose-left',
+          cx: 96, cy: 255,
+          zDepth: 0.94,
+          scale: 0.88 * FLOWER_SIZE_BOOST,
+          rotation: -0.06,
+          leafDir: -1,
+          delay: 0.10,
+          swayFreq: 0.95,
+          swayAmp: 6.5,
+          phaseOffset: 0.9
+        },
+        {
+          id: 'braille-rose-right',
+          cx: 1084, cy: 275,
+          zDepth: 0.98,
+          scale: 0.90 * FLOWER_SIZE_BOOST,
+          rotation: 0.06,
+          leafDir: 1,
+          delay: 0.18,
+          swayFreq: 1.04,
+          swayAmp: 6.8,
+          phaseOffset: 2.7
+        },
+        {
+          id: 'braille-rose-bottom-center',
+          cx: 590, cy: 815,
+          zDepth: 1.15,
+          scale: 0.86 * FLOWER_SIZE_BOOST,
+          rotation: 0.02,
+          leafDir: -1,
+          delay: 0.25,
+          swayFreq: 1.10,
+          swayAmp: 5.5,
+          phaseOffset: 4.2
+        }
+      ];
+
+      // Deterministic pseudo-random helper so feathery florets shimmer cleanly without frame jitter
+      function seededRand(seed) {
+        const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
+        return x - Math.floor(x);
+      }
+
+      // Ambient drifting spores & click-triggered sparkle bursts
+      let spores = [];
+      let burstParticles = [];
+
+      // Deep-space monochrome meteor shower, comet plume & starfield dust state
+      let cosmosStars = [];
+      let cosmosCometDust = [];
+      let cosmosMeteors = [];
+      let cosmosStarbursts = [];
+
+      function spawnStarburstFlare(initial = false) {
+        const glitter = [];
+        for (let i = 0; i < 64; i++) {
+          const onAxis = i < 44;
+          if (onAxis) {
+            const horiz = i % 2 === 0;
+            const dist = (Math.random() - 0.5) * 2.0;
+            const spread = (Math.random() - 0.5) * 0.08 * (1.1 - Math.abs(dist) * 0.7);
+            glitter.push({
+              dx: horiz ? dist : spread,
+              dy: horiz ? spread : dist,
+              r: 0.55 + Math.random() * 1.45,
+              a: 0.35 + Math.random() * 0.65
+            });
+          } else {
+            const ang = Math.random() * Math.PI * 2;
+            const rad = 0.14 + Math.random() * 0.72;
+            glitter.push({
+              dx: Math.cos(ang) * rad,
+              dy: Math.sin(ang) * rad,
+              r: 0.5 + Math.random() * 1.35,
+              a: 0.25 + Math.random() * 0.65
+            });
+          }
+        }
+
+        return {
+          u: 0.08 + Math.random() * 0.84,
+          v: 0.08 + Math.random() * 0.84,
+          size: 58 + Math.random() * 78,
+          age: initial ? Math.random() * 6.5 : 0,
+          duration: 4.2 + Math.random() * 3.8,
+          glitter
+        };
+      }
+
+      function initCosmosBackdrop() {
+        cosmosStars = [];
+        for (let i = 0; i < 240; i++) {
+          cosmosStars.push({
+            u: Math.random(),
+            v: Math.random(),
+            r: 0.45 + Math.random() * 1.35,
+            alpha: 0.18 + Math.random() * 0.72,
+            twinkleFreq: 0.8 + Math.random() * 2.4,
+            phase: Math.random() * Math.PI * 2,
+            driftSpeed: 0.004 + Math.random() * 0.008
+          });
+        }
+
+        // Grainy arched comet dust plume
+        cosmosCometDust = [];
+        for (let i = 0; i < 420; i++) {
+          const t = Math.pow(Math.random(), 0.82);
+          const spread = (6 + t * 88) * (Math.random() - 0.5) * 1.6;
+          cosmosCometDust.push({
+            t,
+            spread,
+            size: (0.65 + (1 - t) * 1.45) * (0.6 + Math.random() * 0.9),
+            alpha: (0.14 + (1 - t) * 0.68) * (0.5 + Math.random() * 0.5),
+            twinklePhase: Math.random() * Math.PI * 2
+          });
+        }
+
+        // Diagonal shooting meteors with bright star-flare heads & tapering tails
+        cosmosMeteors = [];
+        const meteorCount = 18;
+        for (let i = 0; i < meteorCount; i++) {
+          cosmosMeteors.push({
+            u: Math.random(),
+            v: Math.random(),
+            speed: 0.022 + Math.random() * 0.038,
+            tailLen: 65 + Math.random() * 145,
+            headRadius: 2.0 + Math.random() * 3.8,
+            flare: Math.random() > 0.35,
+            alpha: 0.45 + Math.random() * 0.55,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+
+        // Sparkling 4-point diffraction starburst flares that smoothly appear and disappear
+        cosmosStarbursts = [];
+        for (let i = 0; i < 6; i++) {
+          cosmosStarbursts.push(spawnStarburstFlare(true));
+        }
+      }
+
+      /**
+       * Draws a single 4-point glittery diffraction starburst that smoothly fades in, peaks, and fades out.
+       */
+      function drawDiffractionStarburst(targetCtx, sb, alpha, scalePulse, parallaxX, parallaxY) {
+        const cx = sb.u * state.width + parallaxX * 0.72;
+        const cy = sb.v * state.height + parallaxY * 0.72;
+        const armLen = sb.size * (0.68 + 0.32 * scalePulse);
+
+        targetCtx.save();
+        targetCtx.translate(cx, cy);
+        targetCtx.globalCompositeOperation = 'screen';
+
+        // 1. Soft radiant core glow
+        const coreGlow = targetCtx.createRadialGradient(0, 0, 0.5, 0, 0, armLen * 0.36);
+        coreGlow.addColorStop(0, `rgba(255, 255, 255, ${0.95 * alpha})`);
+        coreGlow.addColorStop(0.28, `rgba(240, 244, 255, ${0.48 * alpha})`);
+        coreGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        targetCtx.fillStyle = coreGlow;
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, armLen * 0.36, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // 2. Primary Vertical & Horizontal Tapered Diffraction Cross Spikes
+        const hGrad = targetCtx.createLinearGradient(-armLen, 0, armLen, 0);
+        hGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        hGrad.addColorStop(0.42, `rgba(245, 248, 255, ${0.55 * alpha})`);
+        hGrad.addColorStop(0.5, `rgba(255, 255, 255, ${0.98 * alpha})`);
+        hGrad.addColorStop(0.58, `rgba(245, 248, 255, ${0.55 * alpha})`);
+        hGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+        targetCtx.fillStyle = hGrad;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-armLen, 0);
+        targetCtx.quadraticCurveTo(0, -1.9, armLen, 0);
+        targetCtx.quadraticCurveTo(0, 1.9, -armLen, 0);
+        targetCtx.fill();
+
+        const vGrad = targetCtx.createLinearGradient(0, -armLen * 1.15, 0, armLen * 1.15);
+        vGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        vGrad.addColorStop(0.42, `rgba(245, 248, 255, ${0.58 * alpha})`);
+        vGrad.addColorStop(0.5, `rgba(255, 255, 255, ${0.98 * alpha})`);
+        vGrad.addColorStop(0.58, `rgba(245, 248, 255, ${0.58 * alpha})`);
+        vGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+        targetCtx.fillStyle = vGrad;
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, -armLen * 1.15);
+        targetCtx.quadraticCurveTo(-2.0, 0, 0, armLen * 1.15);
+        targetCtx.quadraticCurveTo(2.0, 0, 0, -armLen * 1.15);
+        targetCtx.fill();
+
+        // 3. Delicate Diagonal Starburst Rays around the center
+        const diagLen = armLen * 0.34;
+        targetCtx.strokeStyle = `rgba(255, 255, 255, ${0.42 * alpha})`;
+        targetCtx.lineWidth = 0.85;
+        const diagAngles = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 0.14, Math.PI * 0.64, Math.PI * 0.36, Math.PI * 0.86];
+        for (let d = 0; d < diagAngles.length; d++) {
+          const ang = diagAngles[d];
+          const len = d < 2 ? diagLen : diagLen * 0.68;
+          targetCtx.beginPath();
+          targetCtx.moveTo(-Math.cos(ang) * len, -Math.sin(ang) * len);
+          targetCtx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+          targetCtx.stroke();
+        }
+
+        // 4. Glittery Stardust Specks clustered along the cross arms & surrounding halo
+        for (let g = 0; g < sb.glitter.length; g++) {
+          const pt = sb.glitter[g];
+          const gx = pt.dx * armLen;
+          const gy = pt.dy * armLen * 1.12;
+          targetCtx.fillStyle = `rgba(255, 255, 255, ${pt.a * alpha})`;
+          targetCtx.beginPath();
+          targetCtx.arc(gx, gy, pt.r * (0.65 + 0.35 * scalePulse), 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        targetCtx.restore();
+      }
+
+      /**
+       * Renders the animated monochrome deep-space meteor shower, comet dust cloud,
+       * twinkling starfield, and appearing/disappearing diffraction starbursts.
+       */
+      function renderCosmosBackdrop(targetCtx, dtSec, time) {
+        const w = state.width;
+        const h = state.height;
+        if (w <= 0 || h <= 0 || !Number.isFinite(w) || !Number.isFinite(h)) return;
+
+        const parallaxX = -state.pointer.smoothX * 26;
+        const parallaxY = -state.pointer.smoothY * 18;
+
+        // Render appearing/disappearing 4-point glittery starbursts in the background
+        if (state.showStarbursts) {
+          for (let i = 0; i < cosmosStarbursts.length; i++) {
+            const sb = cosmosStarbursts[i];
+            sb.age += dtSec;
+            if (sb.age >= sb.duration) {
+              cosmosStarbursts[i] = spawnStarburstFlare(false);
+              continue;
+            }
+            const lifeT = sb.age / sb.duration;
+            const fade = Math.sin(Math.PI * Math.pow(lifeT, 0.85));
+            const alpha = Math.pow(fade, 1.35) * 0.92;
+            if (alpha > 0.01) {
+              drawDiffractionStarburst(targetCtx, sb, alpha, fade, parallaxX, parallaxY);
+            }
+          }
+        }
+
+        if (!state.showMeteors) return;
+
+        targetCtx.save();
+
+        // 1. Subtle diagonal Milky Way stardust band
+        const dustGrad = targetCtx.createLinearGradient(w * 0.25 + parallaxX, 0, w * 0.78 + parallaxX, h);
+        dustGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        dustGrad.addColorStop(0.5, 'rgba(215, 222, 235, 0.045)');
+        dustGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        targetCtx.fillStyle = dustGrad;
+        targetCtx.fillRect(0, 0, w, h);
+
+        // 2. Drifting background starfield dust
+        const moveAngle = -2.65;
+        const dirX = Math.cos(moveAngle);
+        const dirY = Math.sin(moveAngle);
+
+        for (let i = 0; i < cosmosStars.length; i++) {
+          const s = cosmosStars[i];
+          s.u = (s.u + dirX * s.driftSpeed * dtSec + 1) % 1;
+          s.v = (s.v + dirY * s.driftSpeed * dtSec + 1) % 1;
+
+          const sx = ((s.u * (w + 80) - 40 + parallaxX * 0.55) + (w + 80)) % (w + 80) - 40;
+          const sy = ((s.v * (h + 80) - 40 + parallaxY * 0.55) + (h + 80)) % (h + 80) - 40;
+          const twinkle = 0.62 + 0.38 * Math.sin(time * s.twinkleFreq + s.phase);
+
+          targetCtx.fillStyle = `rgba(242, 245, 252, ${s.alpha * twinkle})`;
+          targetCtx.beginPath();
+          targetCtx.arc(sx, sy, s.r, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        // 3. Sweeping Granular Comet & Plume Tail
+        const safeSpanW = Math.max(1, w * 1.45);
+        const safeSpanH = Math.max(1, h * 1.35);
+        const cometDrift = (time * 11) % safeSpanW;
+        const cometHeadX = ((w * 0.24 - cometDrift * 0.65) % safeSpanW + safeSpanW) % safeSpanW - w * 0.15 + parallaxX * 0.85;
+        const cometHeadY = ((h * 0.52 - cometDrift * 0.32) % safeSpanH + safeSpanH) % safeSpanH - h * 0.1 + parallaxY * 0.85;
+
+        // Soft glowing comet coma head
+        if (Number.isFinite(cometHeadX) && Number.isFinite(cometHeadY)) {
+          const comaGrad = targetCtx.createRadialGradient(cometHeadX, cometHeadY, 2, cometHeadX, cometHeadY, 34);
+          comaGrad.addColorStop(0, 'rgba(255, 255, 255, 0.82)');
+          comaGrad.addColorStop(0.4, 'rgba(225, 232, 245, 0.35)');
+          comaGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          targetCtx.fillStyle = comaGrad;
+          targetCtx.beginPath();
+          targetCtx.arc(cometHeadX, cometHeadY, 34, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        // 4. Diagonal Shooting Meteors with Diffraction Starburst Heads & Long Streaks
+        for (let i = 0; i < cosmosMeteors.length; i++) {
+          const m = cosmosMeteors[i];
+          m.u = (m.u + dirX * m.speed * dtSec + 1) % 1;
+          m.v = (m.v + dirY * m.speed * dtSec + 1) % 1;
+
+          const pad = 180;
+          const mx = ((m.u * (w + pad * 2) + parallaxX) % (w + pad * 2) + (w + pad * 2)) % (w + pad * 2) - pad;
+          const my = ((m.v * (h + pad * 2) + parallaxY) % (h + pad * 2) + (h + pad * 2)) % (h + pad * 2) - pad;
+
+          const tailEndX = mx - dirX * m.tailLen;
+          const tailEndY = my - dirY * m.tailLen;
+
+          const pulse = 0.75 + 0.25 * Math.sin(time * 2.6 + m.phase);
+          const alpha = m.alpha * pulse;
+
+          const streakGrad = targetCtx.createLinearGradient(mx, my, tailEndX, tailEndY);
+          streakGrad.addColorStop(0, `rgba(255, 255, 255, ${0.92 * alpha})`);
+          streakGrad.addColorStop(0.22, `rgba(230, 236, 248, ${0.48 * alpha})`);
+          streakGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+          targetCtx.strokeStyle = streakGrad;
+          targetCtx.lineWidth = Math.max(1.0, m.headRadius * 0.55);
+          targetCtx.lineCap = 'round';
+          targetCtx.beginPath();
+          targetCtx.moveTo(mx, my);
+          targetCtx.lineTo(tailEndX, tailEndY);
+          targetCtx.stroke();
+
+          // Glowing meteor nucleus halo
+          const haloR = m.headRadius * (m.flare ? 4.4 : 2.6);
+          const mHalo = targetCtx.createRadialGradient(mx, my, 0.5, mx, my, haloR);
+          mHalo.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+          mHalo.addColorStop(0.35, `rgba(235, 242, 255, ${0.55 * alpha})`);
+          mHalo.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          targetCtx.fillStyle = mHalo;
+          targetCtx.beginPath();
+          targetCtx.arc(mx, my, haloR, 0, Math.PI * 2);
+          targetCtx.fill();
+
+          // Crisp starlight diffraction spikes on major meteor heads
+          if (m.flare) {
+            const spikeLen = m.headRadius * 4.8 * pulse;
+            targetCtx.strokeStyle = `rgba(255, 255, 255, ${0.65 * alpha})`;
+            targetCtx.lineWidth = 0.9;
+            targetCtx.beginPath();
+            targetCtx.moveTo(mx - spikeLen, my);
+            targetCtx.lineTo(mx + spikeLen, my);
+            targetCtx.moveTo(mx, my - spikeLen);
+            targetCtx.lineTo(mx, my + spikeLen);
+            targetCtx.stroke();
+          }
+        }
+
+        targetCtx.restore();
+      }
+
+      // Easing helpers for organic botanical unfolding
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      // Initialize offscreen buffers
+      function initOffscreenBuffers() {
+        sourcePaintCanvas.width = PROC_W;
+        sourcePaintCanvas.height = PROC_H;
+
+        peonyPaintCanvas.width = PROC_W;
+        peonyPaintCanvas.height = PROC_H;
+
+        peonyIsoCanvas.width = PROC_W;
+        peonyIsoCanvas.height = PROC_H;
+
+        const outW = PROC_W + BLOOM_PAD * 2;
+        const outH = PROC_H + BLOOM_PAD * 2;
+
+        sharpCanvas.width = outW;
+        sharpCanvas.height = outH;
+
+        blurNearCanvas.width = Math.round(outW * 0.5);
+        blurNearCanvas.height = Math.round(outH * 0.5);
+
+        blurWideCanvas.width = Math.round(outW * 0.25);
+        blurWideCanvas.height = Math.round(outH * 0.25);
+      }
+
+      /**
+       * Draws a single organic lily petal with dynamic unfurling, curl tip,
+       * and bioluminescent radial/linear gradient shading.
+       */
+      function drawBloomingPetal(pCtx, opts) {
+        const {
+          baseAngle,
+          spreadAngle,
+          length,
+          width,
+          curl,
+          bloom,
+          phaseDelay = 0,
+          theme = 'white',
+          time = 0
+        } = opts;
+
+        const localRaw = Math.max(0, Math.min(1, (bloom - phaseDelay) / Math.max(0.01, 1 - phaseDelay)));
+        const openT = easeOutCubic(localRaw);
+
+        const microSway = Math.sin(time * 1.4 + baseAngle * 2.0) * 0.03 * openT;
+
+        const closedAngle = -Math.PI / 2 + (baseAngle + Math.PI / 2) * 0.16;
+        const angle = closedAngle + (baseAngle - closedAngle) * openT + spreadAngle * openT + microSway;
+
+        const curLen = length * (0.34 + 0.66 * openT);
+        const curWid = width * (0.28 + 0.72 * openT);
+        const curCurl = curl * (0.12 + 0.88 * openT);
+
+        pCtx.save();
+        pCtx.rotate(angle);
+
+        const tipX = curLen;
+        const tipY = curCurl;
+
+        pCtx.beginPath();
+        pCtx.moveTo(0, 0);
+        pCtx.bezierCurveTo(
+          curLen * 0.32, -curWid * 0.88,
+          curLen * 0.74, -curWid * 0.55 + curCurl * 0.28,
+          tipX, tipY
+        );
+        pCtx.quadraticCurveTo(
+          curLen * 0.92, curCurl * 1.25 + curWid * 0.16,
+          curLen * 0.82, curCurl * 0.82 + curWid * 0.18
+        );
+        pCtx.bezierCurveTo(
+          curLen * 0.64, curWid * 0.58 + curCurl * 0.25,
+          curLen * 0.28, curWid * 0.82,
+          0, 0
+        );
+        pCtx.closePath();
+
+        const grad = pCtx.createLinearGradient(0, 0, curLen, curCurl * 0.5);
+        if (theme === 'white') {
+          grad.addColorStop(0.0, `rgba(95, 135, 255, ${0.85 + 0.15 * openT})`);
+          grad.addColorStop(0.28, `rgba(215, 236, 255, ${0.92 + 0.08 * openT})`);
+          grad.addColorStop(0.75, '#ffffff');
+          grad.addColorStop(1.0, 'rgba(175, 220, 255, 0.95)');
+        } else if (theme === 'cobalt') {
+          grad.addColorStop(0.0, 'rgba(155, 215, 255, 0.95)');
+          grad.addColorStop(0.32, 'rgba(55, 78, 235, 0.92)');
+          grad.addColorStop(0.78, 'rgba(28, 32, 168, 0.88)');
+          grad.addColorStop(1.0, 'rgba(135, 175, 255, 0.92)');
+        } else {
+          grad.addColorStop(0.0, 'rgba(190, 250, 255, 0.96)');
+          grad.addColorStop(0.35, 'rgba(56, 189, 248, 0.92)');
+          grad.addColorStop(0.80, 'rgba(29, 78, 216, 0.88)');
+          grad.addColorStop(1.0, 'rgba(224, 242, 254, 0.95)');
+        }
+
+        pCtx.fillStyle = grad;
+        pCtx.fill();
+
+        // Central luminous midrib vein
+        pCtx.beginPath();
+        pCtx.moveTo(curLen * 0.05, 0);
+        pCtx.quadraticCurveTo(curLen * 0.52, curCurl * 0.16, curLen * 0.88, curCurl * 0.86);
+        pCtx.strokeStyle = theme === 'white'
+          ? 'rgba(130, 175, 255, 0.55)'
+          : 'rgba(195, 240, 255, 0.65)';
+        pCtx.lineWidth = Math.max(1.2, curWid * 0.08);
+        pCtx.stroke();
+
+        // Crisp luminous petal rim highlight
+        pCtx.strokeStyle = theme === 'white'
+          ? 'rgba(255, 255, 255, 0.72)'
+          : 'rgba(145, 205, 255, 0.55)';
+        pCtx.lineWidth = 1.1;
+        pCtx.stroke();
+
+        pCtx.restore();
+      }
+
+      /**
+       * Renders a single blooming lily head (back sepals, front petals,
+       * glowing stamens & anthers, and core luminescence) with spatial parallax.
+       */
+      function drawSingleLilyHead(pCtx, cfg, bloom, time, headPos) {
+        const {
+          scale = 1.0,
+          rotation = 0,
+          theme = 'white',
+          delay = 0,
+          swayFreq = 1.0,
+          phaseOffset = 0
+        } = cfg;
+
+        const staggeredBloom = Math.max(0, Math.min(1, (bloom - delay) / Math.max(0.18, 1 - delay * 0.72)));
+
+        const spatialTilt = state.pointer.smoothX * 0.065 * (cfg.zDepth || 0.8);
+        const dynamicRot = rotation + spatialTilt + Math.sin(time * swayFreq + phaseOffset) * 0.025;
+
+        pCtx.save();
+        pCtx.translate(headPos.x, headPos.y);
+        pCtx.rotate(dynamicRot);
+        pCtx.scale(scale, scale);
+
+        const haloRadius = 72 + 52 * staggeredBloom;
+        const haloGrad = pCtx.createRadialGradient(0, 0, 4, 0, 0, haloRadius);
+        if (theme === 'white') {
+          haloGrad.addColorStop(0, `rgba(220, 240, 255, ${0.38 + 0.25 * staggeredBloom})`);
+          haloGrad.addColorStop(0.5, `rgba(55, 110, 255, ${0.22 + 0.16 * staggeredBloom})`);
+          haloGrad.addColorStop(1, 'rgba(10, 20, 80, 0)');
+        } else if (theme === 'cobalt') {
+          haloGrad.addColorStop(0, `rgba(140, 210, 255, ${0.34 + 0.22 * staggeredBloom})`);
+          haloGrad.addColorStop(0.55, `rgba(35, 55, 225, ${0.22 + 0.14 * staggeredBloom})`);
+          haloGrad.addColorStop(1, 'rgba(8, 15, 65, 0)');
+        } else {
+          haloGrad.addColorStop(0, `rgba(165, 243, 252, ${0.36 + 0.24 * staggeredBloom})`);
+          haloGrad.addColorStop(0.55, `rgba(14, 165, 233, ${0.20 + 0.14 * staggeredBloom})`);
+          haloGrad.addColorStop(1, 'rgba(8, 25, 65, 0)');
+        }
+        pCtx.fillStyle = haloGrad;
+        pCtx.beginPath();
+        pCtx.arc(0, 0, haloRadius, 0, Math.PI * 2);
+        pCtx.fill();
+
+        // 1. Back Outer Sepals (3 wide sweeping petals)
+        const backPetals = [
+          { baseAngle: -2.42, spreadAngle: -0.22, length: 132, width: 42, curl: 26, phaseDelay: 0.00 },
+          { baseAngle: -0.58, spreadAngle: 0.24, length: 138, width: 44, curl: 30, phaseDelay: 0.05 },
+          { baseAngle: 1.54, spreadAngle: 0.04, length: 124, width: 40, curl: -24, phaseDelay: 0.08 }
+        ];
+        backPetals.forEach((bp) => {
+          drawBloomingPetal(pCtx, {
+            ...bp,
+            bloom: staggeredBloom,
+            theme,
+            time
+          });
+        });
+
+        // 2. Front Inner Petals (3 prominent foreground petals)
+        const frontPetals = [
+          { baseAngle: -1.62, spreadAngle: -0.12, length: 126, width: 38, curl: -22, phaseDelay: 0.12 },
+          { baseAngle: 0.24, spreadAngle: 0.18, length: 134, width: 40, curl: 28, phaseDelay: 0.16 },
+          { baseAngle: 2.38, spreadAngle: -0.16, length: 122, width: 37, curl: -26, phaseDelay: 0.20 }
+        ];
+        frontPetals.forEach((fp) => {
+          drawBloomingPetal(pCtx, {
+            ...fp,
+            bloom: staggeredBloom,
+            theme,
+            time
+          });
+        });
+
+        // 3. Extending Bioluminescent Stamens & Glowing Anther Tips
+        const stamenOpen = easeOutCubic(Math.max(0, Math.min(1, (staggeredBloom - 0.18) / 0.82)));
+        if (stamenOpen > 0.02) {
+          const stamenAngles = [-1.95, -1.55, -1.18, -0.78, -2.32];
+          stamenAngles.forEach((sAng, idx) => {
+            const sLen = (58 + (idx % 3) * 14) * stamenOpen;
+            const sway = Math.sin(time * 2.1 + idx * 1.3 + phaseOffset) * 4.5 * stamenOpen;
+            const endX = Math.cos(sAng) * sLen + sway;
+            const endY = Math.sin(sAng) * sLen;
+
+            pCtx.beginPath();
+            pCtx.moveTo(0, 0);
+            pCtx.quadraticCurveTo(endX * 0.45, endY * 0.65 - 8, endX, endY);
+            pCtx.strokeStyle = theme === 'white'
+              ? 'rgba(215, 242, 255, 0.9)'
+              : 'rgba(145, 225, 255, 0.88)';
+            pCtx.lineWidth = 1.6;
+            pCtx.stroke();
+
+            pCtx.save();
+            pCtx.translate(endX, endY);
+            pCtx.rotate(sAng + 0.4);
+            pCtx.fillStyle = '#ffffff';
+            pCtx.beginPath();
+            pCtx.ellipse(0, 0, 5.2 * stamenOpen, 2.3 * stamenOpen, 0, 0, Math.PI * 2);
+            pCtx.fill();
+            pCtx.restore();
+          });
+        }
+
+        // 4. Radiant Heart / Receptacle Core
+        const coreR = 10 + 7 * staggeredBloom;
+        const coreGrad = pCtx.createRadialGradient(0, 0, 1, 0, 0, coreR);
+        coreGrad.addColorStop(0, '#ffffff');
+        coreGrad.addColorStop(0.55, 'rgba(195, 238, 255, 0.95)');
+        coreGrad.addColorStop(1, 'rgba(65, 130, 255, 0)');
+        pCtx.fillStyle = coreGrad;
+        pCtx.beginPath();
+        pCtx.arc(0, 0, coreR, 0, Math.PI * 2);
+        pCtx.fill();
+
+        pCtx.restore();
+      }
+
+      /**
+       * Draws a single silk-textured Blush English Garden Rose petal with delicate
+       * peach-cream outer edges, soft rose-pink body, and fine radial veining.
+       */
+      function drawBlushRosePetal(pCtx, opts) {
+        const {
+          angle,
+          length,
+          width,
+          bloom,
+          ringRatio = 0.5,
+          seed = 1,
+          time = 0
+        } = opts;
+
+        const openT = easeOutCubic(bloom);
+        const microSway = Math.sin(time * 1.35 + angle * 2.5 + seed) * 0.02 * openT;
+        const curAngle = angle + microSway;
+
+        const cupScale = 0.26 + (0.74 * openT) * (0.42 + 0.58 * ringRatio);
+        const curLen = length * cupScale;
+        const curWid = width * (0.45 + 0.55 * openT);
+
+        pCtx.save();
+        pCtx.rotate(curAngle);
+
+        const r1 = seededRand(seed * 23 + 5);
+        const r2 = seededRand(seed * 41 + 13);
+        const r3 = seededRand(seed * 59 + 19);
+
+        // Broad, scalloped cupped English rose petal silhouette
+        pCtx.beginPath();
+        pCtx.moveTo(0, 0);
+        pCtx.bezierCurveTo(
+          curLen * 0.30, -curWid * 0.85,
+          curLen * 0.72, -curWid * (0.94 + r1 * 0.20),
+          curLen * (0.92 + r2 * 0.08), -curWid * 0.46
+        );
+        pCtx.quadraticCurveTo(
+          curLen * (1.03 + r3 * 0.06), -curWid * 0.14,
+          curLen * (0.97 + r1 * 0.04), 0.04 * curWid
+        );
+        pCtx.quadraticCurveTo(
+          curLen * (1.04 + r2 * 0.05), curWid * 0.22,
+          curLen * (0.90 + r3 * 0.08), curWid * 0.50
+        );
+        pCtx.bezierCurveTo(
+          curLen * 0.68, curWid * (0.92 + r2 * 0.18),
+          curLen * 0.28, curWid * 0.82,
+          0, 0
+        );
+        pCtx.closePath();
+
+        // Warm peach-blush & rose-pink silk shading
+        const grad = pCtx.createLinearGradient(0, 0, curLen * 1.04, 0);
+        grad.addColorStop(0.0, 'rgba(176, 72, 86, 0.94)');
+        grad.addColorStop(0.34, 'rgba(232, 138, 146, 0.92)');
+        grad.addColorStop(0.70, 'rgba(249, 186, 184, 0.92)');
+        grad.addColorStop(0.92, 'rgba(255, 224, 218, 0.95)');
+        grad.addColorStop(1.0, 'rgba(255, 240, 236, 0.96)');
+
+        pCtx.fillStyle = grad;
+        pCtx.fill();
+
+        // Subtle silk petal striations
+        for (let v = -2; v <= 2; v++) {
+          const vOff = (v / 2.3) * curWid * 0.46;
+          pCtx.beginPath();
+          pCtx.moveTo(curLen * 0.14, vOff * 0.22);
+          pCtx.quadraticCurveTo(curLen * 0.58, vOff * 0.86, curLen * 0.94, vOff * 1.04);
+          pCtx.strokeStyle = v === 0
+            ? 'rgba(255, 232, 228, 0.36)'
+            : 'rgba(194, 96, 110, 0.28)';
+          pCtx.lineWidth = 0.8;
+          pCtx.stroke();
+        }
+
+        // Luminous rolled blush-ivory petal rim highlight
+        pCtx.strokeStyle = ringRatio > 0.45
+          ? 'rgba(255, 238, 235, 0.78)'
+          : 'rgba(248, 178, 184, 0.62)';
+        pCtx.lineWidth = 1.15;
+        pCtx.stroke();
+
+        pCtx.restore();
+      }
+
+      /**
+       * Renders a lush, multi-tiered Blush English Garden Rose with deep sage sepals,
+       * cupped outer peach-blush petals, and a tightly swirled coral-rose rosette heart.
+       */
+      function drawSingleBlushRoseHead(pCtx, cfg, bloom, time, headPos) {
+        const {
+          scale = 1.0,
+          rotation = 0,
+          delay = 0,
+          swayFreq = 1.0,
+          phaseOffset = 0,
+          zDepth = 0.95
+        } = cfg;
+
+        const staggeredBloom = Math.max(0, Math.min(1, (bloom - delay) / Math.max(0.2, 1 - delay * 0.72)));
+        const spatialTilt = state.pointer.smoothX * 0.065 * zDepth;
+        const dynamicRot = rotation + spatialTilt + Math.sin(time * swayFreq + phaseOffset) * 0.025;
+
+        pCtx.save();
+        pCtx.translate(headPos.x, headPos.y);
+        pCtx.rotate(dynamicRot);
+        pCtx.scale(scale, scale);
+
+        // Soft warm blush aura behind the rose
+        const haloR = 64 + 42 * staggeredBloom;
+        const haloGrad = pCtx.createRadialGradient(0, 0, 6, 0, 0, haloR);
+        haloGrad.addColorStop(0, `rgba(255, 206, 204, ${0.30 + 0.18 * staggeredBloom})`);
+        haloGrad.addColorStop(0.55, `rgba(222, 118, 132, ${0.18 + 0.12 * staggeredBloom})`);
+        haloGrad.addColorStop(1, 'rgba(45, 16, 26, 0)');
+        pCtx.fillStyle = haloGrad;
+        pCtx.beginPath();
+        pCtx.arc(0, 0, haloR, 0, Math.PI * 2);
+        pCtx.fill();
+
+        // Deep olive-emerald rose sepals / leaves tucked behind the outer petals
+        const sepalAngles = [-2.42, 0.52, 2.58];
+        sepalAngles.forEach((sAng, idx) => {
+          pCtx.save();
+          pCtx.rotate(sAng);
+          pCtx.beginPath();
+          pCtx.moveTo(0, 0);
+          pCtx.quadraticCurveTo(48, -20, 96 * (0.48 + 0.52 * staggeredBloom), -2);
+          pCtx.quadraticCurveTo(50, 18, 0, 0);
+          pCtx.fillStyle = idx === 1 ? 'rgba(46, 78, 54, 0.85)' : 'rgba(34, 62, 42, 0.82)';
+          pCtx.fill();
+          pCtx.restore();
+        });
+
+        // Concentric cupped English rose petal tiers (outer broad peach-blush to inner coral-rose)
+        const tiers = [
+          { count: 9,  len: 96, wid: 54, ratio: 1.0,  offset: 0.15 },
+          { count: 9,  len: 78, wid: 46, ratio: 0.76, offset: 0.52 },
+          { count: 8,  len: 58, wid: 38, ratio: 0.52, offset: 0.90 },
+          { count: 7,  len: 40, wid: 28, ratio: 0.28, offset: 1.32 },
+          { count: 6,  len: 24, wid: 18, ratio: 0.12, offset: 1.75 }
+        ];
+
+        tiers.forEach((tier, tIdx) => {
+          for (let i = 0; i < tier.count; i++) {
+            const baseAng = (i / tier.count) * Math.PI * 2 + tier.offset;
+            const cupPerspective = 0.84 + 0.22 * Math.abs(Math.cos(baseAng - 0.35));
+            drawBlushRosePetal(pCtx, {
+              angle: baseAng,
+              length: tier.len * cupPerspective,
+              width: tier.wid,
+              bloom: staggeredBloom,
+              ringRatio: tier.ratio,
+              seed: tIdx * 37 + i * 17 + Math.round(cfg.cx),
+              time
+            });
+          }
+        });
+
+        // Warm coral-rose folded heart center
+        const heartR = 15 + 6 * staggeredBloom;
+        const heartGrad = pCtx.createRadialGradient(-2, -3, 1, -2, -3, heartR);
+        heartGrad.addColorStop(0, 'rgba(198, 76, 88, 0.96)');
+        heartGrad.addColorStop(0.55, 'rgba(238, 136, 142, 0.88)');
+        heartGrad.addColorStop(1, 'rgba(255, 206, 204, 0)');
+        pCtx.fillStyle = heartGrad;
+        pCtx.beginPath();
+        pCtx.arc(-2, -3, heartR, 0, Math.PI * 2);
+        pCtx.fill();
+
+        pCtx.restore();
+      }
+
+      /**
+       * Draws a delicate feathery panicle flower plume (lavender, soft lilac, periwinkle,
+       * and warm golden-cream crown florets on slender gossamer branching filaments).
+       */
+      function drawPaniclePlume(pCtx, cfg, bloom, time) {
+        const {
+          baseX, baseY,
+          tipX, tipY,
+          zDepth = 0.35,
+          scale = 1.0,
+          delay = 0.1,
+          swayFreq = 1.0,
+          swayAmp = 11.0,
+          phaseOffset = 0
+        } = cfg;
+
+        const staggeredBloom = Math.max(0, Math.min(1, (bloom - delay) / Math.max(0.2, 1 - delay * 0.7)));
+        const openT = easeOutCubic(staggeredBloom);
+
+        const parallaxX = state.pointer.smoothX * 14 * zDepth + Math.sin(time * swayFreq + phaseOffset) * (swayAmp * 0.32);
+        const parallaxY = state.pointer.smoothY * 9 * zDepth + Math.cos(time * swayFreq * 0.85 + phaseOffset) * (swayAmp * 0.18);
+
+        const curTipX = baseX + (tipX - baseX) * (0.45 + 0.55 * openT) + parallaxX;
+        const curTipY = baseY + (tipY - baseY) * (0.45 + 0.55 * openT) + parallaxY;
+        const ctrlX = (baseX + curTipX) * 0.5 + parallaxX * 0.35;
+        const ctrlY = (baseY + curTipY) * 0.52;
+
+        // 1. Slender botanical green-jade stem
+        const stemGrad = pCtx.createLinearGradient(baseX, baseY, curTipX, curTipY);
+        stemGrad.addColorStop(0, 'rgba(34, 72, 54, 0.25)');
+        stemGrad.addColorStop(0.55, 'rgba(82, 138, 102, 0.75)');
+        stemGrad.addColorStop(1, 'rgba(186, 178, 215, 0.85)');
+
+        pCtx.beginPath();
+        pCtx.moveTo(baseX, baseY);
+        pCtx.quadraticCurveTo(ctrlX, ctrlY, curTipX, curTipY);
+        pCtx.strokeStyle = stemGrad;
+        pCtx.lineWidth = 1.7 * scale;
+        pCtx.lineCap = 'round';
+        pCtx.stroke();
+
+        // Small fine leaf bracts along lower stem
+        for (let b = 0; b < 2; b++) {
+          const bt = 0.28 + b * 0.14;
+          const bx = (1 - bt) * (1 - bt) * baseX + 2 * (1 - bt) * bt * ctrlX + bt * bt * curTipX;
+          const by = (1 - bt) * (1 - bt) * baseY + 2 * (1 - bt) * bt * ctrlY + bt * bt * curTipY;
+          const dir = b % 2 === 0 ? -1 : 1;
+          pCtx.beginPath();
+          pCtx.moveTo(bx, by);
+          pCtx.quadraticCurveTo(bx + dir * 14 * scale, by - 14 * scale, bx + dir * 22 * scale, by - 26 * scale);
+          pCtx.strokeStyle = 'rgba(92, 148, 112, 0.65)';
+          pCtx.lineWidth = 1.1 * scale;
+          pCtx.stroke();
+        }
+
+        // 2. Conical Feathery Panicle Plume
+        const tiers = 28;
+        const seedBase = Math.round(baseX * 13 + tipX * 7);
+
+        const plumeCenterX = baseX + (curTipX - baseX) * 0.76;
+        const plumeCenterY = baseY + (curTipY - baseY) * 0.76;
+        const auraR = (78 + 42 * openT) * scale;
+        const auraGrad = pCtx.createRadialGradient(plumeCenterX, plumeCenterY, 6, plumeCenterX, plumeCenterY, auraR);
+        auraGrad.addColorStop(0, `rgba(216, 192, 255, ${0.28 * openT})`);
+        auraGrad.addColorStop(0.55, `rgba(148, 126, 238, ${0.18 * openT})`);
+        auraGrad.addColorStop(1, 'rgba(60, 45, 130, 0)');
+        pCtx.fillStyle = auraGrad;
+        pCtx.beginPath();
+        pCtx.arc(plumeCenterX, plumeCenterY, auraR, 0, Math.PI * 2);
+        pCtx.fill();
+
+        for (let i = 0; i < tiers; i++) {
+          const frac = i / (tiers - 1);
+          const stemT = 0.44 + frac * 0.56;
+
+          const rx = (1 - stemT) * (1 - stemT) * baseX + 2 * (1 - stemT) * stemT * ctrlX + stemT * stemT * curTipX;
+          const ry = (1 - stemT) * (1 - stemT) * baseY + 2 * (1 - stemT) * stemT * ctrlY + stemT * stemT * curTipY;
+
+          const envelope = Math.sin(Math.pow(frac, 0.72) * Math.PI) * (1.18 - 0.52 * frac) + (1 - frac) * 0.25;
+          const maxBranchLen = (68 * envelope + 12) * scale * (0.3 + 0.7 * openT);
+
+          const branchCount = frac > 0.82 ? 2 : 4;
+          for (let b = 0; b < branchCount; b++) {
+            const s1 = seededRand(seedBase + i * 31 + b * 17);
+            const s2 = seededRand(seedBase + i * 47 + b * 29);
+            const side = (b % 2 === 0 ? -1 : 1);
+            const spreadAngle = side * (0.35 + s1 * 0.95) - 0.25 + Math.sin(time * 1.8 + i * 0.4 + phaseOffset) * 0.05;
+            const bLen = maxBranchLen * (0.48 + 0.65 * s2);
+
+            const endX = rx + Math.cos(spreadAngle - Math.PI * 0.5 + side * 0.85) * bLen;
+            const endY = ry + Math.sin(spreadAngle - Math.PI * 0.5 + side * 0.85) * bLen * 0.75 - 6 * scale;
+            const midX = (rx + endX) * 0.5 + side * 6 * scale;
+            const midY = (ry + endY) * 0.5 - 5 * scale;
+
+            pCtx.beginPath();
+            pCtx.moveTo(rx, ry);
+            pCtx.quadraticCurveTo(midX, midY, endX, endY);
+            pCtx.strokeStyle = frac > 0.62
+              ? 'rgba(235, 224, 245, 0.42)'
+              : 'rgba(162, 148, 225, 0.38)';
+            pCtx.lineWidth = 0.75 * scale;
+            pCtx.stroke();
+
+            const floretCount = Math.max(4, Math.round(11 * envelope * (0.4 + 0.6 * openT)));
+            for (let f = 0; f < floretCount; f++) {
+              const ft = 0.22 + (f / floretCount) * 0.88;
+              const fSeed1 = seededRand(seedBase + i * 97 + b * 53 + f * 13);
+              const fSeed2 = seededRand(seedBase + i * 113 + b * 71 + f * 19);
+
+              const jitterX = (fSeed1 - 0.5) * 16 * scale * openT;
+              const jitterY = (fSeed2 - 0.5) * 14 * scale * openT;
+              const fx = rx + (endX - rx) * ft + jitterX;
+              const fy = ry + (endY - ry) * ft + jitterY;
+              const fRad = (1.15 + fSeed1 * 1.65) * scale * (0.45 + 0.55 * openT);
+
+              let floretColor;
+              if (frac > 0.68 && fSeed2 > 0.35) {
+                floretColor = fSeed1 > 0.5
+                  ? 'rgba(255, 246, 214, 0.94)'
+                  : 'rgba(238, 222, 255, 0.92)';
+              } else if (frac > 0.32) {
+                floretColor = fSeed1 > 0.45
+                  ? 'rgba(218, 190, 255, 0.92)'
+                  : 'rgba(182, 156, 248, 0.88)';
+              } else {
+                floretColor = fSeed1 > 0.4
+                  ? 'rgba(138, 122, 236, 0.90)'
+                  : 'rgba(108, 96, 214, 0.86)';
+              }
+
+              pCtx.fillStyle = floretColor;
+              pCtx.beginPath();
+              pCtx.arc(fx, fy, fRad, 0, Math.PI * 2);
+              pCtx.fill();
+            }
+
+            if (s1 > 0.42 && openT > 0.25) {
+              const whiskerLen = bLen * (1.22 + s2 * 0.32);
+              const wx = rx + Math.cos(spreadAngle - Math.PI * 0.5 + side * 0.85) * whiskerLen;
+              const wy = ry + Math.sin(spreadAngle - Math.PI * 0.5 + side * 0.85) * whiskerLen * 0.78 - 9 * scale;
+              pCtx.beginPath();
+              pCtx.moveTo(endX, endY);
+              pCtx.lineTo(wx, wy);
+              pCtx.strokeStyle = 'rgba(225, 215, 250, 0.35)';
+              pCtx.lineWidth = 0.6 * scale;
+              pCtx.stroke();
+
+              pCtx.fillStyle = 'rgba(250, 244, 255, 0.88)';
+              pCtx.beginPath();
+              pCtx.arc(wx, wy, 1.15 * scale, 0, Math.PI * 2);
+              pCtx.fill();
+            }
+          }
+        }
+      }
+
+      /**
+       * Draws a single ruffled peony petal with crimson-coral core shading,
+       * fine radial striations, and cool electric ice-blue rim highlights.
+       */
+      function drawRuffledPeonyPetal(pCtx, opts) {
+        const {
+          angle,
+          length,
+          width,
+          bloom,
+          ringRatio = 0.5,
+          seed = 1,
+          time = 0
+        } = opts;
+
+        const openT = easeOutCubic(bloom);
+        const microFlutter = Math.sin(time * 1.5 + angle * 3.0 + seed) * 0.025 * openT;
+        const curAngle = angle + microFlutter;
+
+        const cupFactor = 0.28 + (0.72 * openT) * (0.45 + 0.55 * ringRatio);
+        const curLen = length * cupFactor;
+        const curWid = width * (0.42 + 0.58 * openT);
+
+        pCtx.save();
+        pCtx.rotate(curAngle);
+
+        const r1 = seededRand(seed * 19 + 3);
+        const r2 = seededRand(seed * 37 + 11);
+        const r3 = seededRand(seed * 53 + 17);
+
+        pCtx.beginPath();
+        pCtx.moveTo(0, 0);
+        pCtx.bezierCurveTo(
+          curLen * 0.34, -curWid * 0.72,
+          curLen * 0.72, -curWid * (0.85 + r1 * 0.25),
+          curLen * (0.94 + r2 * 0.08), -curWid * 0.44
+        );
+        pCtx.quadraticCurveTo(
+          curLen * (1.03 + r3 * 0.06), -curWid * 0.16,
+          curLen * (0.95 + r1 * 0.05), 0
+        );
+        pCtx.quadraticCurveTo(
+          curLen * (1.04 + r2 * 0.06), curWid * 0.18,
+          curLen * (0.92 + r3 * 0.08), curWid * 0.46
+        );
+        pCtx.bezierCurveTo(
+          curLen * 0.70, curWid * (0.84 + r2 * 0.22),
+          curLen * 0.32, curWid * 0.70,
+          0, 0
+        );
+        pCtx.closePath();
+
+        const grad = pCtx.createLinearGradient(0, 0, curLen * 1.04, 0);
+        grad.addColorStop(0.0, 'rgba(68, 12, 24, 0.94)');
+        grad.addColorStop(0.32, 'rgba(182, 34, 44, 0.92)');
+        grad.addColorStop(0.68, 'rgba(244, 78, 72, 0.90)');
+        grad.addColorStop(0.88, 'rgba(215, 118, 148, 0.88)');
+        grad.addColorStop(1.0, 'rgba(148, 205, 255, 0.95)');
+
+        pCtx.fillStyle = grad;
+        pCtx.fill();
+
+        for (let v = -2; v <= 2; v++) {
+          const vOffset = (v / 2.4) * curWid * 0.42;
+          pCtx.beginPath();
+          pCtx.moveTo(curLen * 0.12, vOffset * 0.2);
+          pCtx.quadraticCurveTo(curLen * 0.58, vOffset * 0.85, curLen * 0.95, vOffset * 1.05);
+          pCtx.strokeStyle = v === 0
+            ? 'rgba(255, 150, 140, 0.34)'
+            : 'rgba(110, 18, 30, 0.36)';
+          pCtx.lineWidth = 0.85;
+          pCtx.stroke();
+        }
+
+        pCtx.strokeStyle = ringRatio > 0.45
+          ? 'rgba(165, 222, 255, 0.68)'
+          : 'rgba(255, 175, 170, 0.55)';
+        pCtx.lineWidth = 1.15;
+        pCtx.stroke();
+
+        pCtx.restore();
+      }
+
+      /**
+       * Renders a multi-layered crimson-coral & ice-blue peony blossom with spatial depth parallax.
+       */
+      function drawSinglePeonyHead(pCtx, cfg, bloom, time, headPos) {
+        const {
+          scale = 1.0,
+          rotation = 0,
+          delay = 0,
+          swayFreq = 1.0,
+          phaseOffset = 0,
+          zDepth = 0.9
+        } = cfg;
+
+        const staggeredBloom = Math.max(0, Math.min(1, (bloom - delay) / Math.max(0.2, 1 - delay * 0.72)));
+        const spatialTilt = state.pointer.smoothX * 0.065 * zDepth;
+        const dynamicRot = rotation + spatialTilt + Math.sin(time * swayFreq + phaseOffset) * 0.025;
+
+        pCtx.save();
+        pCtx.translate(headPos.x, headPos.y);
+        pCtx.rotate(dynamicRot);
+        pCtx.scale(scale, scale);
+
+        const haloR = 68 + 46 * staggeredBloom;
+        const haloGrad = pCtx.createRadialGradient(0, 0, 6, 0, 0, haloR);
+        haloGrad.addColorStop(0, `rgba(255, 72, 68, ${0.34 + 0.22 * staggeredBloom})`);
+        haloGrad.addColorStop(0.55, `rgba(145, 28, 48, ${0.22 + 0.14 * staggeredBloom})`);
+        haloGrad.addColorStop(0.85, `rgba(95, 165, 255, ${0.12 * staggeredBloom})`);
+        haloGrad.addColorStop(1, 'rgba(20, 8, 18, 0)');
+        pCtx.fillStyle = haloGrad;
+        pCtx.beginPath();
+        pCtx.arc(0, 0, haloR, 0, Math.PI * 2);
+        pCtx.fill();
+
+        const leafAngles = [-2.55, 0.42, 2.68];
+        leafAngles.forEach((lAng, idx) => {
+          pCtx.save();
+          pCtx.rotate(lAng);
+          pCtx.beginPath();
+          pCtx.moveTo(0, 0);
+          pCtx.quadraticCurveTo(54, -24, 108 * (0.5 + 0.5 * staggeredBloom), -4);
+          pCtx.quadraticCurveTo(56, 22, 0, 0);
+          pCtx.fillStyle = idx === 1 ? 'rgba(32, 64, 138, 0.75)' : 'rgba(22, 44, 104, 0.72)';
+          pCtx.fill();
+          pCtx.restore();
+        });
+
+        const rings = [
+          { count: 10, len: 102, wid: 48, ratio: 1.0, offset: 0.1 },
+          { count: 9,  len: 84,  wid: 42, ratio: 0.74, offset: 0.45 },
+          { count: 8,  len: 64,  wid: 34, ratio: 0.48, offset: 0.85 },
+          { count: 6,  len: 44,  wid: 26, ratio: 0.24, offset: 1.25 }
+        ];
+
+        rings.forEach((ring, rIdx) => {
+          for (let i = 0; i < ring.count; i++) {
+            const baseAng = (i / ring.count) * Math.PI * 2 + ring.offset;
+            const perspectiveStretch = 0.82 + 0.24 * Math.abs(Math.cos(baseAng));
+            drawRuffledPeonyPetal(pCtx, {
+              angle: baseAng,
+              length: ring.len * perspectiveStretch,
+              width: ring.wid,
+              bloom: staggeredBloom,
+              ringRatio: ring.ratio,
+              seed: rIdx * 31 + i * 13 + Math.round(cfg.cx),
+              time
+            });
+          }
+        });
+
+        const heartR = 14 + 6 * staggeredBloom;
+        const heartGrad = pCtx.createRadialGradient(0, -4, 1, 0, -4, heartR);
+        heartGrad.addColorStop(0, 'rgba(255, 220, 175, 0.95)');
+        heartGrad.addColorStop(0.5, 'rgba(255, 86, 76, 0.85)');
+        heartGrad.addColorStop(1, 'rgba(160, 24, 38, 0)');
+        pCtx.fillStyle = heartGrad;
+        pCtx.beginPath();
+        pCtx.arc(0, -4, heartR, 0, Math.PI * 2);
+        pCtx.fill();
+
+        pCtx.restore();
+      }
+
+      /**
+       * Draws a single cupped, velvety petal for the Blush English Garden Rose (Cabbage Rose),
+       * featuring pastel blush-pink outer tones, warm peachy-coral mid-folds, and luminous porcelain rims.
+       */
+      function drawGardenRosePetal(pCtx, opts) {
+        const {
+          angle,
+          radius,
+          width,
+          height,
+          bloom,
+          ringRatio = 0.5,
+          seed = 1,
+          time = 0
+        } = opts;
+
+        const openT = easeOutCubic(bloom);
+        const microSway = Math.sin(time * 1.25 + angle * 2.5 + seed) * 0.02 * openT;
+        const r1 = seededRand(seed * 17 + 5);
+        const r2 = seededRand(seed * 29 + 13);
+
+        const curDist = radius * (0.22 + 0.78 * openT);
+        const curW = width * (0.45 + 0.55 * openT);
+        const curH = height * (0.38 + 0.62 * openT);
+
+        pCtx.save();
+        pCtx.rotate(angle + microSway);
+        pCtx.translate(curDist, 0);
+
+        // Cupped, scalloped cabbage-rose petal silhouette
+        pCtx.beginPath();
+        pCtx.moveTo(-curH * 0.35, -curW * 0.25);
+        pCtx.bezierCurveTo(
+          -curH * 0.1, -curW * (0.72 + r1 * 0.16),
+          curH * 0.68, -curW * (0.86 + r2 * 0.18),
+          curH * (0.96 + r1 * 0.08), -curW * 0.28
+        );
+        // Soft ruffled lip notch at petal crest
+        pCtx.quadraticCurveTo(
+          curH * (1.04 + r2 * 0.06), 0,
+          curH * (0.95 + r1 * 0.08), curW * 0.30
+        );
+        pCtx.bezierCurveTo(
+          curH * 0.66, curW * (0.84 + r1 * 0.18),
+          -curH * 0.1, curW * (0.70 + r2 * 0.16),
+          -curH * 0.35, curW * 0.25
+        );
+        pCtx.closePath();
+
+        // Gradient transitions from deep rose-coral shadow base -> warm peachy blush -> soft porcelain pink rim
+        const grad = pCtx.createLinearGradient(-curH * 0.35, 0, curH * 1.04, 0);
+        if (ringRatio < 0.36) {
+          // Tight inner heart folds: deep rose-coral & warm apricot blush
+          grad.addColorStop(0.0, 'rgba(168, 52, 72, 0.96)');
+          grad.addColorStop(0.42, 'rgba(232, 112, 116, 0.95)');
+          grad.addColorStop(0.78, 'rgba(249, 174, 168, 0.95)');
+          grad.addColorStop(1.0, 'rgba(255, 224, 220, 0.98)');
+        } else if (ringRatio < 0.72) {
+          // Mid cupped cabbage-rose folds: warm peachy-pink with soft blush highlights
+          grad.addColorStop(0.0, 'rgba(186, 76, 94, 0.92)');
+          grad.addColorStop(0.38, 'rgba(244, 152, 154, 0.94)');
+          grad.addColorStop(0.76, 'rgba(253, 202, 202, 0.96)');
+          grad.addColorStop(1.0, 'rgba(255, 238, 238, 0.98)');
+        } else {
+          // Outer wide ruffled petals: translucent pastel blush & dusty mauve-rose base
+          grad.addColorStop(0.0, 'rgba(156, 78, 98, 0.88)');
+          grad.addColorStop(0.35, 'rgba(238, 166, 172, 0.92)');
+          grad.addColorStop(0.75, 'rgba(252, 214, 216, 0.95)');
+          grad.addColorStop(1.0, 'rgba(255, 244, 245, 0.98)');
+        }
+
+        pCtx.fillStyle = grad;
+        pCtx.fill();
+
+        // Delicate silky petal striations
+        for (let v = -1; v <= 1; v++) {
+          const off = v * curW * 0.24;
+          pCtx.beginPath();
+          pCtx.moveTo(-curH * 0.1, off * 0.3);
+          pCtx.quadraticCurveTo(curH * 0.45, off * 0.85, curH * 0.88, off * 1.05);
+          pCtx.strokeStyle = v === 0
+            ? 'rgba(255, 232, 230, 0.36)'
+            : 'rgba(182, 74, 92, 0.24)';
+          pCtx.lineWidth = 0.85;
+          pCtx.stroke();
+        }
+
+        // Luminous porcelain-blush rolled petal rim
+        pCtx.strokeStyle = 'rgba(255, 242, 242, 0.85)';
+        pCtx.lineWidth = 1.35;
+        pCtx.stroke();
+
+        pCtx.restore();
+      }
+
+      /**
+       * Renders a multi-layered Blush English Garden Rose (Cabbage Rose) blossom
+       * with lush emerald-sage sepals, concentric cupped blush-pink petals,
+       * warm coral-peach inner folds, and soft bioluminescent aura.
+       */
+      function drawSingleGardenRoseHead(targetCtx, cfg, bloom, time, headPos) {
+        const {
+          scale = 0.92,
+          rotation = 0,
+          tiltAngle = 0.25,
+          delay = 0.08,
+          swayFreq = 1.0,
+          phaseOffset = 0,
+          zDepth = 1.05
+        } = cfg;
+
+        const staggeredBloom = Math.max(0, Math.min(1, (bloom - delay) / Math.max(0.2, 1 - delay * 0.72)));
+        const openT = easeOutCubic(staggeredBloom);
+        if (openT < 0.03) return;
+
+        const spatialTilt = state.pointer.smoothX * 0.065 * zDepth;
+        const dynamicRot = rotation + spatialTilt + Math.sin(time * swayFreq + phaseOffset) * 0.024;
+
+        targetCtx.save();
+        targetCtx.translate(BLOOM_PAD + headPos.x, BLOOM_PAD + headPos.y);
+        targetCtx.rotate(dynamicRot);
+        targetCtx.scale(scale, scale);
+
+        // 1. Soft pastel rose-blush bioluminescent halo
+        const haloR = 76 + 44 * openT;
+        const haloGrad = targetCtx.createRadialGradient(0, 0, 8, 0, 0, haloR);
+        haloGrad.addColorStop(0, `rgba(255, 206, 208, ${0.36 * openT})`);
+        haloGrad.addColorStop(0.52, `rgba(232, 128, 138, ${0.22 * openT})`);
+        haloGrad.addColorStop(1, 'rgba(80, 25, 42, 0)');
+        targetCtx.fillStyle = haloGrad;
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, haloR, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // 2. Deep sage-emerald rose leaves & calyx sepals framing the bloom
+        const leafAngles = [-2.35, 0.55, 2.55];
+        leafAngles.forEach((lAng, idx) => {
+          targetCtx.save();
+          targetCtx.rotate(lAng);
+          const lLen = (78 + idx * 8) * (0.45 + 0.55 * openT);
+          targetCtx.beginPath();
+          targetCtx.moveTo(0, 0);
+          targetCtx.quadraticCurveTo(lLen * 0.48, -22, lLen, 0);
+          targetCtx.quadraticCurveTo(lLen * 0.48, 22, 0, 0);
+          const leafGrad = targetCtx.createLinearGradient(0, 0, lLen, 0);
+          leafGrad.addColorStop(0, 'rgba(22, 46, 34, 0.92)');
+          leafGrad.addColorStop(0.65, 'rgba(54, 96, 68, 0.85)');
+          leafGrad.addColorStop(1, 'rgba(132, 178, 144, 0.78)');
+          targetCtx.fillStyle = leafGrad;
+          targetCtx.fill();
+
+          targetCtx.beginPath();
+          targetCtx.moveTo(4, 0);
+          targetCtx.lineTo(lLen * 0.9, 0);
+          targetCtx.strokeStyle = 'rgba(175, 215, 185, 0.45)';
+          targetCtx.lineWidth = 0.9;
+          targetCtx.stroke();
+          targetCtx.restore();
+        });
+
+        // 3. Concentric Cabbage-Rose Petal Rings (outer wide blush petals -> dense cupped coral-pink core)
+        const focalShiftX = Math.cos(tiltAngle) * 7 * openT;
+        const focalShiftY = Math.sin(tiltAngle) * 7 * openT;
+
+        const roseRings = [
+          { count: 8,  rad: 44, wid: 48, len: 46, ratio: 0.96, offset: 0.15, shift: 0.15 },
+          { count: 8,  rad: 34, wid: 42, len: 40, ratio: 0.78, offset: 0.55, shift: 0.35 },
+          { count: 7,  rad: 24, wid: 35, len: 33, ratio: 0.56, offset: 0.95, shift: 0.60 },
+          { count: 6,  rad: 15, wid: 27, len: 25, ratio: 0.34, offset: 1.35, shift: 0.85 },
+          { count: 5,  rad: 7,  wid: 19, len: 18, ratio: 0.16, offset: 1.75, shift: 1.00 }
+        ];
+
+        roseRings.forEach((ring, rIdx) => {
+          targetCtx.save();
+          targetCtx.translate(focalShiftX * ring.shift, focalShiftY * ring.shift);
+
+          for (let i = 0; i < ring.count; i++) {
+            const baseAng = (i / ring.count) * Math.PI * 2 + ring.offset;
+            const foreshorten = 0.84 + 0.22 * Math.cos(baseAng - tiltAngle);
+            drawGardenRosePetal(targetCtx, {
+              angle: baseAng,
+              radius: ring.rad * foreshorten,
+              width: ring.wid,
+              height: ring.len * foreshorten,
+              bloom: staggeredBloom,
+              ringRatio: ring.ratio,
+              seed: rIdx * 41 + i * 17 + Math.round(cfg.cx),
+              time
+            });
+          }
+
+          targetCtx.restore();
+        });
+
+        // 4. Warm Rose-Coral & Porcelain Core Glow at the Spiral Heart
+        const heartX = focalShiftX;
+        const heartY = focalShiftY;
+        const heartR = 13 + 5 * openT;
+        const heartGrad = targetCtx.createRadialGradient(heartX, heartY, 1, heartX, heartY, heartR);
+        heartGrad.addColorStop(0, 'rgba(255, 232, 228, 0.96)');
+        heartGrad.addColorStop(0.45, 'rgba(236, 114, 118, 0.88)');
+        heartGrad.addColorStop(1, 'rgba(168, 52, 72, 0)');
+        targetCtx.fillStyle = heartGrad;
+        targetCtx.beginPath();
+        targetCtx.arc(heartX, heartY, heartR, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        targetCtx.restore();
+      }
+
+      /**
+       * Draws a single high-contrast Obsidian Star Blossom (inspired by ink-velvet gladiolus/azalea blooms),
+       * featuring 6 ruffled midnight-obsidian petals with curved pointed tendril tips, luminous silver-white
+       * contour rims, a jagged starburst white inner throat, and delicate contrasting central stamens.
+       */
+      function drawSingleObsidianStarHead(targetCtx, cfg, bloom, time, headPos) {
+        const {
+          scale = 0.92,
+          rotation = 0,
+          delay = 0.12,
+          swayFreq = 1.0,
+          phaseOffset = 0,
+          zDepth = 1.12
+        } = cfg;
+
+        const staggeredBloom = Math.max(0, Math.min(1, (bloom - delay) / Math.max(0.2, 1 - delay * 0.72)));
+        const openT = easeOutCubic(staggeredBloom);
+        if (openT < 0.03) return;
+
+        const spatialTilt = state.pointer.smoothX * 0.065 * zDepth;
+        const dynamicRot = rotation + spatialTilt + Math.sin(time * swayFreq + phaseOffset) * 0.025;
+
+        targetCtx.save();
+        targetCtx.translate(BLOOM_PAD + headPos.x, BLOOM_PAD + headPos.y);
+        targetCtx.rotate(dynamicRot);
+        targetCtx.scale(scale, scale);
+
+        // 1. Subtle cool silver-slate backlight aura so the dark obsidian petals stand out crisply
+        const auraR = 82 + 42 * openT;
+        const auraGrad = targetCtx.createRadialGradient(0, 0, 10, 0, 0, auraR);
+        auraGrad.addColorStop(0, `rgba(226, 236, 255, ${0.32 * openT})`);
+        auraGrad.addColorStop(0.55, `rgba(125, 148, 205, ${0.14 * openT})`);
+        auraGrad.addColorStop(1, 'rgba(10, 14, 28, 0)');
+        targetCtx.fillStyle = auraGrad;
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, auraR, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // 2. Six Ruffled Obsidian-Velvet Petals with Scalloped Edges & Curved Tendril Tips
+        const petalConfigs = [
+          { angle: -1.62, len: 108, wid: 44, tendril: 0.0,  layer: 0 },
+          { angle: -0.56, len: 112, wid: 46, tendril: 0.25, layer: 1 },
+          { angle: 0.42,  len: 116, wid: 48, tendril: 0.95, layer: 0 },
+          { angle: 1.56,  len: 114, wid: 46, tendril: 0.20, layer: 1 },
+          { angle: 2.58,  len: 106, wid: 44, tendril: 0.0,  layer: 0 },
+          { angle: -2.62, len: 104, wid: 42, tendril: 0.30, layer: 1 }
+        ];
+
+        // Draw back layer petals first, then overlapping foreground petals
+        [0, 1].forEach((passLayer) => {
+          petalConfigs.forEach((pt, idx) => {
+            if (pt.layer !== passLayer) return;
+
+            const flutter = Math.sin(time * 1.45 + idx * 1.3 + phaseOffset) * 0.022 * openT;
+            const curLen = pt.len * (0.34 + 0.66 * openT);
+            const curWid = pt.wid * (0.36 + 0.64 * openT);
+            const r1 = seededRand(idx * 29 + Math.round(cfg.cx));
+            const r2 = seededRand(idx * 47 + Math.round(cfg.cy));
+
+            targetCtx.save();
+            targetCtx.rotate(pt.angle + flutter);
+
+            // Ruffled, wavy-margined botanical petal path
+            targetCtx.beginPath();
+            targetCtx.moveTo(0, 0);
+            targetCtx.bezierCurveTo(
+              curLen * 0.28, -curWid * 0.56,
+              curLen * 0.52, -curWid * (0.92 + r1 * 0.14),
+              curLen * 0.74, -curWid * 0.68
+            );
+            targetCtx.quadraticCurveTo(
+              curLen * 0.88, -curWid * 0.48,
+              curLen * 0.94, -curWid * 0.16
+            );
+
+            // Distinct curved pointed tip / tendril hook
+            if (pt.tendril > 0.5) {
+              const hookDir = idx % 2 === 0 ? 1 : -1;
+              targetCtx.quadraticCurveTo(
+                curLen * 1.08, hookDir * curWid * 0.04,
+                curLen * 1.18, hookDir * curWid * 0.24
+              );
+              targetCtx.quadraticCurveTo(
+                curLen * 1.04, hookDir * curWid * 0.18,
+                curLen * 0.94, curWid * 0.16
+              );
+            } else {
+              targetCtx.quadraticCurveTo(
+                curLen * 1.05, 0,
+                curLen * 0.94, curWid * 0.16
+              );
+            }
+
+            targetCtx.quadraticCurveTo(
+              curLen * 0.86, curWid * 0.48,
+              curLen * 0.72, curWid * 0.68
+            );
+            targetCtx.bezierCurveTo(
+              curLen * 0.50, curWid * (0.90 + r2 * 0.14),
+              curLen * 0.26, curWid * 0.54,
+              0, 0
+            );
+            targetCtx.closePath();
+
+            // Deep midnight-obsidian fill with subtle charcoal-indigo velvet sheen
+            const pGrad = targetCtx.createLinearGradient(0, 0, curLen * 1.05, 0);
+            pGrad.addColorStop(0.0, 'rgba(5, 7, 14, 0.98)');
+            pGrad.addColorStop(0.58, 'rgba(13, 18, 34, 0.96)');
+            pGrad.addColorStop(0.88, 'rgba(28, 38, 66, 0.94)');
+            pGrad.addColorStop(1.0, 'rgba(92, 118, 168, 0.92)');
+            targetCtx.fillStyle = pGrad;
+            targetCtx.fill();
+
+            // Subtle dark-silver botanical vein lines inside the obsidian petal
+            for (let v = -1; v <= 1; v++) {
+              const vOff = v * curWid * 0.24;
+              targetCtx.beginPath();
+              targetCtx.moveTo(curLen * 0.22, vOff * 0.25);
+              targetCtx.quadraticCurveTo(curLen * 0.58, vOff * 0.82, curLen * 0.88, vOff * 0.92);
+              targetCtx.strokeStyle = 'rgba(165, 190, 235, 0.16)';
+              targetCtx.lineWidth = 0.85;
+              targetCtx.stroke();
+            }
+
+            // Crisp luminous silver-white rim edge for dramatic dark-on-dark separation
+            targetCtx.strokeStyle = 'rgba(235, 244, 255, 0.82)';
+            targetCtx.lineWidth = 1.35;
+            targetCtx.stroke();
+
+            targetCtx.restore();
+          });
+        });
+
+        // 3. Jagged Starburst White Inner Throat (Signature high-contrast star flame center)
+        const spikeCount = 24;
+        const maxThroatR = 38 * (0.28 + 0.72 * openT);
+        targetCtx.save();
+        targetCtx.beginPath();
+        for (let s = 0; s < spikeCount; s++) {
+          const ang = (s / spikeCount) * Math.PI * 2;
+          const isPeak = s % 2 === 0;
+          const jitter = seededRand(s * 19 + Math.round(cfg.cx));
+          const rad = isPeak
+            ? maxThroatR * (0.72 + 0.42 * jitter)
+            : maxThroatR * (0.28 + 0.18 * jitter);
+          const sx = Math.cos(ang) * rad;
+          const sy = Math.sin(ang) * rad;
+          if (s === 0) targetCtx.moveTo(sx, sy);
+          else targetCtx.lineTo(sx, sy);
+        }
+        targetCtx.closePath();
+
+        const throatGrad = targetCtx.createRadialGradient(0, 0, 2, 0, 0, maxThroatR * 1.1);
+        throatGrad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        throatGrad.addColorStop(0.68, 'rgba(245, 250, 255, 0.98)');
+        throatGrad.addColorStop(1, 'rgba(205, 224, 255, 0.85)');
+        targetCtx.fillStyle = throatGrad;
+        targetCtx.fill();
+        targetCtx.restore();
+
+        // 4. Delicate Dark Contrasting Stamens & Anthers Emerging from the White Throat
+        const stamenOpen = easeOutCubic(Math.max(0, Math.min(1, (staggeredBloom - 0.15) / 0.85)));
+        if (stamenOpen > 0.04) {
+          const stamenAngles = [-0.85, -0.32, 0.24, 0.78, -1.35];
+          stamenAngles.forEach((sAng, idx) => {
+            const sLen = (20 + (idx % 3) * 5) * stamenOpen;
+            const sway = Math.sin(time * 2.0 + idx * 1.4 + phaseOffset) * 2.2 * stamenOpen;
+            const ex = Math.cos(sAng) * sLen + sway;
+            const ey = Math.sin(sAng) * sLen;
+
+            targetCtx.beginPath();
+            targetCtx.moveTo(0, 0);
+            targetCtx.quadraticCurveTo(ex * 0.5, ey * 0.4 - 4, ex, ey);
+            targetCtx.strokeStyle = 'rgba(12, 16, 28, 0.92)';
+            targetCtx.lineWidth = 1.4;
+            targetCtx.stroke();
+
+            // Dark-rimmed anther tip
+            targetCtx.save();
+            targetCtx.translate(ex, ey);
+            targetCtx.rotate(sAng + 0.5);
+            targetCtx.fillStyle = '#070a14';
+            targetCtx.strokeStyle = '#ffffff';
+            targetCtx.lineWidth = 0.85;
+            targetCtx.beginPath();
+            targetCtx.ellipse(0, 0, 3.6 * stamenOpen, 1.8 * stamenOpen, 0, 0, Math.PI * 2);
+            targetCtx.fill();
+            targetCtx.stroke();
+            targetCtx.restore();
+          });
+        }
+
+        targetCtx.restore();
+      }
+
+      /**
+       * Draws a Braille dot-matrix rose on a tall stem with a single side leaf
+       * using authentic 2x4 Braille grid cells (inspired by tactile ASCII/Braille art).
+       */
+      function drawSingleBrailleRose(targetCtx, cfg, bloom, time, headPos) {
+        const {
+          scale = 0.88,
+          rotation = 0,
+          leafDir = -1,
+          delay = 0.10,
+          swayFreq = 1.0,
+          phaseOffset = 0,
+          zDepth = 0.95
+        } = cfg;
+
+        const staggeredBloom = Math.max(0, Math.min(1, (bloom - delay) / Math.max(0.2, 1 - delay * 0.72)));
+        const openT = easeOutCubic(staggeredBloom);
+        if (openT < 0.03) return;
+
+        const spatialTilt = state.pointer.smoothX * 0.045 * zDepth;
+        const dynamicRot = rotation + spatialTilt + Math.sin(time * swayFreq + phaseOffset) * 0.018;
+
+        targetCtx.save();
+        targetCtx.translate(BLOOM_PAD + headPos.x, BLOOM_PAD + headPos.y);
+        targetCtx.rotate(dynamicRot);
+        targetCtx.scale(scale, scale);
+
+        // 2x4 Braille character cell metrics
+        const cellW = 8.4;
+        const cellH = 14.8;
+        const subDx = 3.7;
+        const subDy = 3.5;
+        const dotR = 1.38;
+
+        const cols = 16; // X range: -8..+7
+        const rows = 15; // Y range: -4..+10 (head: -4..+1, calyx: +1..+2, stem & leaf: +2..+10)
+
+        for (let r = -4; r <= 10; r++) {
+          // Vertical growth reveal from bottom of stem up to rose crown
+          const heightFrac = (10 - r) / 14;
+          if (heightFrac > openT * 1.08) continue;
+
+          for (let c = -8; c <= 7; c++) {
+            const cellX = (c + 0.5) * cellW;
+            const cellY = r * cellH;
+
+            for (let sr = 0; sr < 4; sr++) {
+              for (let sc = 0; sc < 2; sc++) {
+                const px = cellX + (sc - 0.5) * subDx;
+                const py = cellY + (sr - 1.5) * subDy;
+
+                let active = false;
+                let intensity = 0.92;
+
+                // 1. Cupped Rose Blossom Head (py from -62 to +14)
+                if (py >= -62 && py <= 14) {
+                  const normY = (py + 62) / 76; // 0 at top crown, 1 at calyx base
+                  // Goblet width widens near upper-mid petals and tapers toward calyx
+                  const cupHalfW = normY < 0.35
+                    ? 24 + normY * 72
+                    : 50 * Math.sin(Math.min(1, (1 - normY) * 1.35 + 0.25) * (Math.PI * 0.5));
+
+                  if (Math.abs(px) <= cupHalfW) {
+                    const edgeDist = cupHalfW - Math.abs(px);
+                    const isOuterRim = edgeDist < 6.5 || normY < 0.12 || normY > 0.88;
+                    // Layered horizontal petal folds inside the rose cup
+                    const petalWave = Math.sin(py * 0.28 + Math.cos(px * 0.09) * 1.4);
+                    const innerSpiral = Math.sin(px * 0.16 + py * 0.14);
+                    const nSeed = seededRand(c * 31 + r * 17 + sc * 7 + sr * 13);
+
+                    if (isOuterRim) {
+                      active = nSeed > 0.18;
+                      intensity = 0.98;
+                    } else if (petalWave > 0.22 || (innerSpiral > 0.38 && nSeed > 0.35)) {
+                      active = true;
+                      intensity = 0.84;
+                    }
+                  }
+                }
+
+                // 2. Flared Horizontal Calyx Sepals right under the rose cup (py from +13 to +26)
+                if (!active && py > 13 && py <= 26) {
+                  const sepalHalfW = 36 - Math.abs(py - 18) * 2.2;
+                  if (Math.abs(px) <= sepalHalfW) {
+                    const sSeed = seededRand(c * 19 + r * 23 + sc * 5 + sr * 11);
+                    if (sSeed > 0.22) {
+                      active = true;
+                      intensity = 0.90;
+                    }
+                  }
+                }
+
+                // 3. Tall Narrow Vertical Stem (py from +24 to +156)
+                if (!active && py > 24 && py <= 156) {
+                  const stemCurveX = Math.sin((py - 24) * 0.022) * 2.5;
+                  if (Math.abs(px - stemCurveX) <= 3.8) {
+                    const stSeed = seededRand(r * 41 + sr * 13 + sc * 3);
+                    if (stSeed > 0.12) {
+                      active = true;
+                      intensity = 0.95;
+                    }
+                  }
+                }
+
+                // 4. Single Almond-Shaped Side Leaf branching from mid-stem (py from +44 to +82)
+                if (!active && py >= 44 && py <= 82) {
+                  const lx = px * leafDir; // positive along leaf direction
+                  if (lx >= 4 && lx <= 56) {
+                    const u = (lx - 4) / 52; // 0 at stem attach, 1 at leaf tip
+                    const leafCenterY = 74 - u * 24;
+                    const leafHalfH = Math.sin(Math.pow(u, 0.75) * Math.PI) * 14.5;
+                    if (Math.abs(py - leafCenterY) <= leafHalfH) {
+                      const lSeed = seededRand(c * 29 + r * 37 + sc * 9 + sr * 5);
+                      if (lSeed > 0.14) {
+                        active = true;
+                        intensity = 0.92;
+                      }
+                    }
+                  }
+                }
+
+                if (active) {
+                  const twinkle = 0.82 + 0.18 * Math.sin(time * 2.2 + py * 0.06 + phaseOffset);
+                  targetCtx.fillStyle = `rgba(242, 248, 255, ${intensity * twinkle * openT})`;
+                  targetCtx.beginPath();
+                  targetCtx.arc(px, py, dotR, 0, Math.PI * 2);
+                  targetCtx.fill();
+                }
+              }
+            }
+          }
+        }
+
+        targetCtx.restore();
+      }
+
+      /**
+       * Draws a translucent white stippled / pointillist wild-rose / anemone blossom
+       * with fine organic dot-stippled translucent petals, folded ribbon edges,
+       * stippled filament stems, and a dense central stamen cluster.
+       */
+      function drawSingleStippleFlower(targetCtx, cfg, bloom, time, headPos) {
+        const {
+          scale = 0.94,
+          rotation = 0.2,
+          delay = 0.12,
+          swayFreq = 1.02,
+          phaseOffset = 0,
+          zDepth = 0.96
+        } = cfg;
+
+        const staggeredBloom = Math.max(0, Math.min(1, (bloom - delay) / Math.max(0.2, 1 - delay * 0.72)));
+        const openT = easeOutCubic(staggeredBloom);
+        if (openT < 0.03) return;
+
+        const spatialTilt = state.pointer.smoothX * 0.065 * zDepth;
+        const dynamicRot = rotation + spatialTilt + Math.sin(time * swayFreq + phaseOffset) * 0.025;
+
+        targetCtx.save();
+        targetCtx.translate(BLOOM_PAD + headPos.x, BLOOM_PAD + headPos.y);
+        targetCtx.rotate(dynamicRot);
+        targetCtx.scale(scale, scale);
+
+        // 1. Stippled lower trailing stem & fine filament ribs
+        const stemDots = 46;
+        for (let s = 0; s < stemDots; s++) {
+          const st = s / (stemDots - 1);
+          const sx = -18 * Math.sin(st * 1.4) - st * 26;
+          const sy = 14 + st * 112 * (0.45 + 0.55 * openT);
+          const alpha = (1 - st * 0.78) * (0.45 + 0.45 * openT);
+          targetCtx.fillStyle = `rgba(244, 248, 255, ${alpha})`;
+          targetCtx.beginPath();
+          targetCtx.arc(sx, sy, 0.95 + (1 - st) * 0.55, 0, Math.PI * 2);
+          targetCtx.fill();
+
+          if (s % 2 === 0) {
+            targetCtx.beginPath();
+            targetCtx.arc(sx + 8 + st * 10, sy - 6, 0.85, 0, Math.PI * 2);
+            targetCtx.fill();
+          }
+        }
+
+        // 2. Five Translucent Pointillist Petals with dense folded ribbon ridges & luminous rims
+        const petals = [
+          { angle: -1.38, len: 112, wid: 54, fold: 0.22, ribbonSide: 1 },
+          { angle: -0.22, len: 118, wid: 56, fold: 0.35, ribbonSide: -1 },
+          { angle: 1.28,  len: 102, wid: 50, fold: 0.16, ribbonSide: 1 },
+          { angle: 2.48,  len: 116, wid: 48, fold: 0.32, ribbonSide: -1 },
+          { angle: -2.62, len: 108, wid: 52, fold: 0.20, ribbonSide: 1 }
+        ];
+
+        petals.forEach((pt, pIdx) => {
+          const pOpen = Math.max(0, Math.min(1, (openT - pIdx * 0.04) / 0.84));
+          if (pOpen <= 0.02) return;
+
+          const curLen = pt.len * (0.36 + 0.64 * pOpen);
+          const curWid = pt.wid * (0.32 + 0.68 * pOpen);
+          const flutter = Math.sin(time * 1.45 + pIdx * 1.6 + phaseOffset) * 0.022 * pOpen;
+
+          targetCtx.save();
+          targetCtx.rotate(pt.angle + flutter);
+
+          const uSteps = 26;
+          const vSteps = 18;
+          for (let iu = 1; iu <= uSteps; iu++) {
+            const u = iu / uSteps;
+            const profile = Math.sin(Math.pow(u, 0.68) * Math.PI) * (0.62 + 0.58 * u);
+            const x = u * curLen;
+
+            for (let iv = 0; iv <= vSteps; iv++) {
+              const v = (iv / vSteps) * 2 - 1;
+              const sSeed = seededRand(pIdx * 131 + iu * 29 + iv * 17);
+
+              const creaseCurve = Math.sin(u * Math.PI * 1.15) * pt.fold * pt.ribbonSide;
+              const y = (v * curWid * profile) + creaseCurve * curWid;
+
+              const edgeFactor = Math.pow(Math.abs(v), 2.1);
+              const tipFactor = u > 0.86 ? (u - 0.86) / 0.14 : 0;
+              const coreDensity = Math.max(0, 1 - u * 2.1);
+              const ribbonProximity = Math.exp(-Math.pow((v - pt.ribbonSide * 0.58) * 3.8, 2)) * Math.sin(u * Math.PI);
+
+              const density = Math.min(
+                1,
+                coreDensity * 0.95 +
+                edgeFactor * 0.72 +
+                tipFactor * 0.68 +
+                ribbonProximity * 0.88 +
+                0.14
+              );
+
+              if (sSeed > density) continue;
+
+              const jx = (seededRand(pIdx * 73 + iu * 41 + iv * 19) - 0.5) * 2.6;
+              const jy = (seededRand(pIdx * 89 + iu * 53 + iv * 23) - 0.5) * 2.6;
+
+              const dotR = 0.62 + density * 0.82;
+              const dotAlpha = Math.min(0.96, (0.24 + density * 0.72) * pOpen);
+
+              targetCtx.fillStyle = `rgba(246, 250, 255, ${dotAlpha})`;
+              targetCtx.beginPath();
+              targetCtx.arc(x + jx, y + jy, dotR, 0, Math.PI * 2);
+              targetCtx.fill();
+            }
+          }
+
+          targetCtx.restore();
+        });
+
+        // 3. Dense Pointillist Receptacle & Crown of Stippled Stamens / Anthers
+        const coreDots = 115;
+        for (let c = 0; c < coreDots; c++) {
+          const r1 = seededRand(c * 37 + 11);
+          const r2 = seededRand(c * 61 + 23);
+          const ang = r1 * Math.PI * 2;
+          const rad = Math.pow(r2, 0.65) * 24 * openT;
+          const cx = Math.cos(ang) * rad - 4;
+          const cy = Math.sin(ang) * rad * 0.78 + 2;
+
+          targetCtx.fillStyle = `rgba(255, 255, 255, ${0.72 + 0.26 * r1})`;
+          targetCtx.beginPath();
+          targetCtx.arc(cx, cy, 0.85 + r1 * 0.85, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        const stamenCount = 28;
+        for (let st = 0; st < stamenCount; st++) {
+          const frac = st / (stamenCount - 1);
+          const sAng = -2.65 + frac * 2.45 + Math.sin(time * 1.9 + st) * 0.03;
+          const sLen = (24 + seededRand(st * 43 + 7) * 26) * openT;
+
+          const segs = 6;
+          for (let k = 1; k <= segs; k++) {
+            const kt = k / segs;
+            const fx = Math.cos(sAng) * sLen * kt - 4;
+            const fy = Math.sin(sAng) * sLen * kt * 0.82 - 2;
+            targetCtx.fillStyle = `rgba(235, 244, 255, ${0.42 + 0.4 * kt})`;
+            targetCtx.beginPath();
+            targetCtx.arc(fx, fy, 0.68, 0, Math.PI * 2);
+            targetCtx.fill();
+          }
+
+          const ax = Math.cos(sAng) * sLen - 4;
+          const ay = Math.sin(sAng) * sLen * 0.82 - 2;
+          targetCtx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+          targetCtx.beginPath();
+          targetCtx.arc(ax, ay, 1.55 * openT, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.beginPath();
+          targetCtx.arc(ax + 1.8, ay - 1.1, 1.15 * openT, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        targetCtx.restore();
+      }
+
+      /**
+       * Renders an uploaded custom image into the same glowing bioluminescent halftone
+       * dot-matrix + multi-pass soft bloom buffers, scaled smoothly by bloom progress.
+       */
+      function renderCustomImageBloom(img, bloom) {
+        const pCtx = sourcePaintCtx;
+        pCtx.clearRect(0, 0, PROC_W, PROC_H);
+
+        const openT = 0.25 + 0.75 * easeOutCubic(bloom);
+        const maxW = PROC_W * 0.88 * openT;
+        const maxH = PROC_H * 0.88 * openT;
+        const scale = Math.min(maxW / Math.max(1, img.width), maxH / Math.max(1, img.height));
+        const drawW = img.width * scale;
+        const drawH = img.height * scale;
+        const offsetX = (PROC_W - drawW) * 0.5;
+        const offsetY = (PROC_H - drawH) * 0.5;
+
+        pCtx.save();
+        // Soft radial vignette mask so uploaded images blend cleanly into the cosmic stage
+        pCtx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        pCtx.globalCompositeOperation = 'destination-in';
+        const maskGrad = pCtx.createRadialGradient(
+          PROC_W * 0.5, PROC_H * 0.5, Math.min(drawW, drawH) * 0.18,
+          PROC_W * 0.5, PROC_H * 0.5, Math.max(drawW, drawH) * 0.55
+        );
+        maskGrad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        maskGrad.addColorStop(0.75, 'rgba(255, 255, 255, 0.9)');
+        maskGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        pCtx.fillStyle = maskGrad;
+        pCtx.fillRect(0, 0, PROC_W, PROC_H);
+        pCtx.restore();
+
+        // Convert uploaded image into glowing halftone dot-matrix artwork
+        const imgData = pCtx.getImageData(0, 0, PROC_W, PROC_H).data;
+        sharpCtx.clearRect(0, 0, sharpCanvas.width, sharpCanvas.height);
+        const step = 4;
+
+        for (let y = 0; y < PROC_H; y += step) {
+          const rowShift = ((y / step) % 2) * (step * 0.5);
+          for (let x = 0; x < PROC_W; x += step) {
+            const sx = Math.min(PROC_W - 1, Math.round(x + rowShift));
+            const idx = (y * PROC_W + sx) * 4;
+            const a = imgData[idx + 3] / 255;
+            if (a < 0.05) continue;
+
+            const r = imgData[idx];
+            const g = imgData[idx + 1];
+            const b = imgData[idx + 2];
+            const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            if (lum * a < 0.06) continue;
+
+            const dotRadius = (step * 0.58) * Math.pow(a * (0.25 + 0.85 * lum), 0.72);
+            if (dotRadius < 0.35) continue;
+
+            sharpCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${Math.min(1, a * 1.1)})`;
+            sharpCtx.beginPath();
+            sharpCtx.arc(BLOOM_PAD + sx, BLOOM_PAD + y, dotRadius, 0, Math.PI * 2);
+            sharpCtx.fill();
+          }
+        }
+
+        updateBloomPasses();
+      }
+
+      /**
+       * Renders the entire multi-flower cluster, stems, halftone matrix dithering,
+       * and populates the sharp + multi-pass soft bloom buffers.
+       */
+      function renderBloomingLilyFrame(bloom, time) {
+        const pCtx = sourcePaintCtx;
+        pCtx.clearRect(0, 0, PROC_W, PROC_H);
+
+        // 0. Draw feathery lavender & golden-cream panicle plumes in the background layer
+        if (state.showPlumes) {
+          for (let p = PLUME_CLUSTER.length - 1; p >= 0; p--) {
+            drawPaniclePlume(pCtx, PLUME_CLUSTER[p], bloom, time);
+          }
+        }
+
+        const activeLilies = LILY_CLUSTER.slice(0, state.flowerCount);
+
+        // Compute spatial parallax + subtle harmonic float position for each lily head
+        const headPositions = activeLilies.map((lily) => {
+          const z = lily.zDepth || 0.8;
+          const spatialX = state.pointer.smoothX * 18 * z + Math.sin(time * lily.swayFreq + lily.phaseOffset) * (lily.swayAmp * 0.32);
+          const spatialY = state.pointer.smoothY * 12 * z + Math.cos(time * lily.swayFreq * 0.85 + lily.phaseOffset) * (lily.swayAmp * 0.22);
+          return {
+            x: lily.cx + spatialX,
+            y: lily.cy + spatialY,
+            ctrlX: lily.stemCtrl[0] + spatialX * 0.42,
+            ctrlY: lily.stemCtrl[1] + spatialY * 0.35
+          };
+        });
+
+        // Draw arching bioluminescent stems first (back to front)
+        for (let i = activeLilies.length - 1; i >= 0; i--) {
+          const lily = activeLilies[i];
+          const hp = headPositions[i];
+
+          const stemGrad = pCtx.createLinearGradient(lily.stemStart[0], lily.stemStart[1], hp.x, hp.y);
+          stemGrad.addColorStop(0, 'rgba(18, 36, 128, 0.15)');
+          stemGrad.addColorStop(0.45, 'rgba(42, 88, 225, 0.62)');
+          stemGrad.addColorStop(1, 'rgba(165, 220, 255, 0.88)');
+
+          pCtx.beginPath();
+          pCtx.moveTo(lily.stemStart[0], lily.stemStart[1]);
+          pCtx.quadraticCurveTo(
+            hp.ctrlX,
+            hp.ctrlY,
+            hp.x,
+            hp.y
+          );
+          pCtx.strokeStyle = stemGrad;
+          pCtx.lineWidth = Math.max(1.8, 3.4 * lily.scale);
+          pCtx.lineCap = 'round';
+          pCtx.stroke();
+        }
+
+        // Draw flower heads in back-to-front depth order so hero blossoms sit cleanly on top
+        for (let i = activeLilies.length - 1; i >= 0; i--) {
+          drawSingleLilyHead(pCtx, activeLilies[i], bloom, time, headPositions[i]);
+        }
+
+        // Convert smooth painted lily & plume cluster into glowing halftone dot-matrix artwork
+        const imgData = pCtx.getImageData(0, 0, PROC_W, PROC_H);
+        const data = imgData.data;
+
+        sharpCtx.clearRect(0, 0, sharpCanvas.width, sharpCanvas.height);
+        const step = 4;
+
+        for (let y = 0; y < PROC_H; y += step) {
+          const rowShift = ((y / step) % 2) * (step * 0.5);
+          for (let x = 0; x < PROC_W; x += step) {
+            const sx = Math.min(PROC_W - 1, Math.round(x + rowShift));
+            const idx = (y * PROC_W + sx) * 4;
+            const a = data[idx + 3] / 255;
+            if (a < 0.05) continue;
+
+            const r = data[idx];
+            const g = data[idx + 1];
+            const b = data[idx + 2];
+            const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+            const dotRadius = (step * 0.58) * Math.pow(a * (0.45 + 0.65 * lum), 0.72);
+            if (dotRadius < 0.35) continue;
+
+            sharpCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${Math.min(1, a * 1.15)})`;
+            sharpCtx.beginPath();
+            sharpCtx.arc(BLOOM_PAD + sx, BLOOM_PAD + y, dotRadius, 0, Math.PI * 2);
+            sharpCtx.fill();
+          }
+        }
+
+        // Composite Crimson-Coral & Electric Ice-Blue Peonies (Scanline Matrix + Velvety Glow)
+        if (state.showPeonies) {
+          const peoCtx = peonyPaintCtx;
+          peoCtx.clearRect(0, 0, PROC_W, PROC_H);
+
+          const peonyPositions = PEONY_CLUSTER.map((peo) => {
+            const z = peo.zDepth || 1.0;
+            const spatialX = state.pointer.smoothX * 19 * z + Math.sin(time * peo.swayFreq + peo.phaseOffset) * (peo.swayAmp * 0.30);
+            const spatialY = state.pointer.smoothY * 13 * z + Math.cos(time * peo.swayFreq * 0.85 + peo.phaseOffset) * (peo.swayAmp * 0.20);
+            return {
+              x: peo.cx + spatialX,
+              y: peo.cy + spatialY,
+              ctrlX: peo.stemCtrl[0] + spatialX * 0.42,
+              ctrlY: peo.stemCtrl[1] + spatialY * 0.35
+            };
+          });
+
+          // Draw peony stems onto sharpCtx so they are visibly rendered
+          sharpCtx.save();
+          sharpCtx.translate(BLOOM_PAD, BLOOM_PAD);
+          PEONY_CLUSTER.forEach((peo, idx) => {
+            const hp = peonyPositions[idx];
+            const sGrad = sharpCtx.createLinearGradient(peo.stemStart[0], peo.stemStart[1], hp.x, hp.y);
+            sGrad.addColorStop(0, 'rgba(35, 14, 38, 0.12)');
+            sGrad.addColorStop(0.5, 'rgba(95, 28, 52, 0.45)');
+            sGrad.addColorStop(1, 'rgba(130, 175, 240, 0.65)');
+            sharpCtx.beginPath();
+            sharpCtx.moveTo(peo.stemStart[0], peo.stemStart[1]);
+            sharpCtx.quadraticCurveTo(hp.ctrlX, hp.ctrlY, hp.x, hp.y);
+            sharpCtx.strokeStyle = sGrad;
+            sharpCtx.lineWidth = 2.2 * peo.scale;
+            sharpCtx.stroke();
+          });
+          sharpCtx.restore();
+
+          // Draw scanline-dithered peonies using reusable offscreen buffer, and velvety peonies smoothly
+          PEONY_CLUSTER.forEach((peo, idx) => {
+            const hp = peonyPositions[idx];
+            if (peo.scanline) {
+              peonyIsoCtx.clearRect(0, 0, PROC_W, PROC_H);
+              drawSinglePeonyHead(peonyIsoCtx, peo, bloom, time, hp);
+
+              const isoData = peonyIsoCtx.getImageData(0, 0, PROC_W, PROC_H).data;
+              const colStep = 4;
+              for (let x = 0; x < PROC_W; x += colStep) {
+                for (let y = 0; y < PROC_H; y += 2) {
+                  const pIdx = (y * PROC_W + x) * 4;
+                  const a = isoData[pIdx + 3] / 255;
+                  if (a < 0.08) continue;
+                  const r = isoData[pIdx];
+                  const g = isoData[pIdx + 1];
+                  const b = isoData[pIdx + 2];
+                  sharpCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${Math.min(1, a * 1.15)})`;
+                  sharpCtx.fillRect(BLOOM_PAD + x, BLOOM_PAD + y, 2.2, 2.0);
+                }
+              }
+            } else {
+              sharpCtx.save();
+              sharpCtx.translate(BLOOM_PAD, BLOOM_PAD);
+              drawSinglePeonyHead(sharpCtx, peo, bloom, time, hp);
+              sharpCtx.restore();
+            }
+          });
+        }
+
+        // Composite Translucent Pointillist Silk Blossoms onto sharpCtx
+        if (state.showStippleFlowers) {
+          STIPPLE_CLUSTER.forEach((stf) => {
+            const z = stf.zDepth || 0.96;
+            const spatialX = state.pointer.smoothX * 18 * z + Math.sin(time * stf.swayFreq + stf.phaseOffset) * (stf.swayAmp * 0.30);
+            const spatialY = state.pointer.smoothY * 12 * z + Math.cos(time * stf.swayFreq * 0.85 + stf.phaseOffset) * (stf.swayAmp * 0.20);
+            drawSingleStippleFlower(sharpCtx, stf, bloom, time, {
+              x: stf.cx + spatialX,
+              y: stf.cy + spatialY
+            });
+          });
+        }
+
+        // Composite Blush English Garden Roses onto sharpCtx
+        if (state.showRoses) {
+          const rosePositions = ROSE_CLUSTER.map((rose) => {
+            const z = rose.zDepth || 0.95;
+            const spatialX = state.pointer.smoothX * 19 * z + Math.sin(time * rose.swayFreq + rose.phaseOffset) * (rose.swayAmp * 0.30);
+            const spatialY = state.pointer.smoothY * 13 * z + Math.cos(time * rose.swayFreq * 0.85 + rose.phaseOffset) * (rose.swayAmp * 0.20);
+            return {
+              x: rose.cx + spatialX,
+              y: rose.cy + spatialY,
+              ctrlX: rose.stemCtrl[0] + spatialX * 0.42,
+              ctrlY: rose.stemCtrl[1] + spatialY * 0.35
+            };
+          });
+
+          sharpCtx.save();
+          sharpCtx.translate(BLOOM_PAD, BLOOM_PAD);
+          ROSE_CLUSTER.forEach((rose, idx) => {
+            const hp = rosePositions[idx];
+            const rStemGrad = sharpCtx.createLinearGradient(rose.stemStart[0], rose.stemStart[1], hp.x, hp.y);
+            rStemGrad.addColorStop(0, 'rgba(26, 48, 34, 0.14)');
+            rStemGrad.addColorStop(0.55, 'rgba(62, 96, 72, 0.52)');
+            rStemGrad.addColorStop(1, 'rgba(165, 185, 168, 0.72)');
+            sharpCtx.beginPath();
+            sharpCtx.moveTo(rose.stemStart[0], rose.stemStart[1]);
+            sharpCtx.quadraticCurveTo(hp.ctrlX, hp.ctrlY, hp.x, hp.y);
+            sharpCtx.strokeStyle = rStemGrad;
+            sharpCtx.lineWidth = 2.4 * rose.scale;
+            sharpCtx.stroke();
+
+            drawSingleBlushRoseHead(sharpCtx, rose, bloom, time, hp);
+          });
+          sharpCtx.restore();
+        }
+
+        // Composite Obsidian Star Blossoms onto sharpCtx
+        if (state.showObsidianStars) {
+          const starPositions = OBSIDIAN_STAR_CLUSTER.map((star) => {
+            const z = star.zDepth || 1.12;
+            const spatialX = state.pointer.smoothX * 19 * z + Math.sin(time * star.swayFreq + star.phaseOffset) * (star.swayAmp * 0.30);
+            const spatialY = state.pointer.smoothY * 13 * z + Math.cos(time * star.swayFreq * 0.85 + star.phaseOffset) * (star.swayAmp * 0.20);
+            return {
+              x: star.cx + spatialX,
+              y: star.cy + spatialY,
+              ctrlX: star.stemCtrl[0] + spatialX * 0.42,
+              ctrlY: star.stemCtrl[1] + spatialY * 0.35
+            };
+          });
+
+          sharpCtx.save();
+          sharpCtx.translate(BLOOM_PAD, BLOOM_PAD);
+          OBSIDIAN_STAR_CLUSTER.forEach((star, idx) => {
+            const hp = starPositions[idx];
+            const sStemGrad = sharpCtx.createLinearGradient(star.stemStart[0], star.stemStart[1], hp.x, hp.y);
+            sStemGrad.addColorStop(0, 'rgba(18, 26, 48, 0.16)');
+            sStemGrad.addColorStop(0.55, 'rgba(72, 92, 138, 0.55)');
+            sStemGrad.addColorStop(1, 'rgba(215, 228, 250, 0.82)');
+            sharpCtx.beginPath();
+            sharpCtx.moveTo(star.stemStart[0], star.stemStart[1]);
+            sharpCtx.quadraticCurveTo(hp.ctrlX, hp.ctrlY, hp.x, hp.y);
+            sharpCtx.strokeStyle = sStemGrad;
+            sharpCtx.lineWidth = 2.2 * star.scale;
+            sharpCtx.stroke();
+          });
+          sharpCtx.restore();
+
+          OBSIDIAN_STAR_CLUSTER.forEach((star, idx) => {
+            drawSingleObsidianStarHead(sharpCtx, star, bloom, time, starPositions[idx]);
+          });
+        }
+
+        // Composite Braille Matrix Roses onto sharpCtx
+        if (state.showBrailleRoses) {
+          BRAILLE_ROSE_CLUSTER.forEach((brose) => {
+            const z = brose.zDepth || 0.95;
+            const spatialX = state.pointer.smoothX * 16 * z + Math.sin(time * brose.swayFreq + brose.phaseOffset) * (brose.swayAmp * 0.28);
+            const spatialY = state.pointer.smoothY * 11 * z + Math.cos(time * brose.swayFreq * 0.85 + brose.phaseOffset) * (brose.swayAmp * 0.18);
+            drawSingleBrailleRose(sharpCtx, brose, bloom, time, {
+              x: brose.cx + spatialX,
+              y: brose.cy + spatialY
+            });
+          });
+        }
+
+        updateBloomPasses();
+      }
+
+      /**
+       * Generates the near and wide blurred bloom layers from sharpCanvas.
+       */
+      function updateBloomPasses() {
+        blurNearCtx.clearRect(0, 0, blurNearCanvas.width, blurNearCanvas.height);
+        blurNearCtx.filter = 'blur(8px)';
+        blurNearCtx.drawImage(sharpCanvas, 0, 0, blurNearCanvas.width, blurNearCanvas.height);
+        blurNearCtx.filter = 'none';
+
+        blurWideCtx.clearRect(0, 0, blurWideCanvas.width, blurWideCanvas.height);
+        blurWideCtx.filter = 'blur(18px)';
+        blurWideCtx.drawImage(sharpCanvas, 0, 0, blurWideCanvas.width, blurWideCanvas.height);
+        blurWideCtx.filter = 'none';
+      }
+
+      /**
+       * Bioluminescent Spore Particle Class
+       */
+      class Spore {
+        constructor(initial = false) {
+          this.reset(initial);
+        }
+
+        reset(initial = false) {
+          this.x = Math.random() * state.width;
+          this.y = initial ? Math.random() * state.height : state.height + 20;
+          this.radius = 0.8 + Math.random() * 2.4;
+          this.vx = (Math.random() - 0.5) * 0.35;
+          this.vy = -(0.22 + Math.random() * 0.65);
+          this.phase = Math.random() * Math.PI * 2;
+          this.twinkleSpeed = 1.2 + Math.random() * 2.4;
+          this.alpha = 0.3 + Math.random() * 0.65;
+          const colors = ['#ffffff', '#93c5fd', '#38bdf8', '#818cf8'];
+          this.color = colors[Math.floor(Math.random() * colors.length)];
+        }
+
+        update(dt) {
+          this.phase += this.twinkleSpeed * 0.016 * dt;
+          this.x += (this.vx + Math.sin(this.phase) * 0.25) * dt;
+          this.y += this.vy * dt;
+
+          if (state.pointer.active) {
+            const dx = this.x - state.pointer.x;
+            const dy = this.y - state.pointer.y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < 18000 && distSq > 1) {
+              const dist = Math.sqrt(distSq);
+              const force = (1 - dist / 134) * 1.4;
+              this.x += (dx / dist) * force * dt;
+              this.y += (dy / dist) * force * dt;
+            }
+          }
+
+          if (this.y < -30 || this.x < -30 || this.x > state.width + 30) {
+            this.reset(false);
+          }
+        }
+
+        draw(targetCtx) {
+          const twinkle = 0.55 + 0.45 * Math.sin(this.phase);
+          targetCtx.save();
+          targetCtx.globalAlpha = this.alpha * twinkle;
+          targetCtx.fillStyle = this.color;
+          targetCtx.shadowColor = this.color;
+          targetCtx.shadowBlur = 8;
+          targetCtx.beginPath();
+          targetCtx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.restore();
+        }
+      }
+
+      /**
+       * Click / Tap Aura Burst Sparkle Particle
+       */
+      class BurstSpark {
+        constructor(x, y) {
+          this.x = x;
+          this.y = y;
+          const ang = Math.random() * Math.PI * 2;
+          const speed = 1.2 + Math.random() * 4.2;
+          this.vx = Math.cos(ang) * speed;
+          this.vy = Math.sin(ang) * speed;
+          this.life = 1.0;
+          this.decay = 0.016 + Math.random() * 0.022;
+          this.radius = 1.2 + Math.random() * 2.6;
+          this.color = Math.random() > 0.35 ? '#93c5fd' : '#ffffff';
+        }
+
+        update(dt) {
+          this.x += this.vx * dt;
+          this.y += this.vy * dt;
+          this.vx *= 0.96;
+          this.vy *= 0.96;
+          this.life -= this.decay * dt;
+        }
+
+        draw(targetCtx) {
+          if (this.life <= 0) return;
+          targetCtx.save();
+          targetCtx.globalAlpha = Math.max(0, this.life);
+          targetCtx.fillStyle = this.color;
+          targetCtx.shadowColor = '#60a5fa';
+          targetCtx.shadowBlur = 12;
+          targetCtx.beginPath();
+          targetCtx.arc(this.x, this.y, this.radius * this.life, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.restore();
+        }
+      }
+
+      function syncSporeCount() {
+        while (spores.length < state.targetParticleCount) {
+          spores.push(new Spore(true));
+        }
+        if (spores.length > state.targetParticleCount) {
+          spores.length = state.targetParticleCount;
+        }
+      }
+
+      function spawnAuraBurst(x, y, count = 26) {
+        for (let i = 0; i < count; i++) {
+          burstParticles.push(new BurstSpark(x, y));
+        }
+      }
+
+      function resizeCanvas() {
+        state.width = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1);
+        state.height = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(state.width * state.dpr);
+        canvas.height = Math.floor(state.height * state.dpr);
+        canvas.style.width = `${state.width}px`;
+        canvas.style.height = `${state.height}px`;
+      }
+
+      // UI Elements & Event Bindings
+      const toggleUiBtn = document.getElementById('toggleUiBtn');
+      const controlPanel = document.getElementById('controlPanel');
+      const headerBadge = document.getElementById('headerBadge');
+      const autoBloomToggle = document.getElementById('autoBloomToggle');
+      const rebloomBtn = document.getElementById('rebloomBtn');
+      const flowerCountSlider = document.getElementById('flowerCountSlider');
+      const flowerCountVal = document.getElementById('flowerCountVal');
+      const roseToggle = document.getElementById('roseToggle');
+      const plumeToggle = document.getElementById('plumeToggle');
+      const peonyToggle = document.getElementById('peonyToggle');
+      const gardenRoseToggle = document.getElementById('gardenRoseToggle');
+      const obsidianStarToggle = document.getElementById('obsidianStarToggle');
+      const brailleRoseToggle = document.getElementById('brailleRoseToggle');
+      const stippleToggle = document.getElementById('stippleToggle');
+      const meteorToggle = document.getElementById('meteorToggle');
+      const starburstToggle = document.getElementById('starburstToggle');
+      const bloomSliderEl = document.getElementById('bloomSlider');
+      const bloomValEl = document.getElementById('bloomVal');
+      const pulseSlider = document.getElementById('pulseSlider');
+      const pulseVal = document.getElementById('pulseVal');
+      const glowSlider = document.getElementById('glowSlider');
+      const glowVal = document.getElementById('glowVal');
+      const particleSlider = document.getElementById('particleSlider');
+      const particleVal = document.getElementById('particleVal');
+      const paletteNameEl = document.getElementById('paletteName');
+      const paletteBtns = document.querySelectorAll('.palette-btn');
+      const imageUpload = document.getElementById('imageUpload');
+      const resetProceduralBtn = document.getElementById('resetProceduralBtn');
+      const snapshotBtn = document.getElementById('snapshotBtn');
+      const toastEl = document.getElementById('toast');
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0');
+        toastEl.classList.add('opacity-100');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100');
+          toastEl.classList.add('opacity-0');
+        }, 2000);
+      }
+
+      function toggleUi() {
+        state.uiVisible = !state.uiVisible;
+        if (state.uiVisible) {
+          controlPanel.classList.remove('panel-hidden');
+          headerBadge.classList.remove('opacity-0');
+          headerBadge.classList.add('opacity-100');
+        } else {
+          controlPanel.classList.add('panel-hidden');
+          headerBadge.classList.remove('opacity-100');
+          headerBadge.classList.add('opacity-0');
+        }
+      }
+
+      function triggerRebloom() {
+        state.bloomPhaseTime = 0;
+        state.bloomProgress = 0;
+        state.autoBloom = true;
+        autoBloomToggle.checked = true;
+        bloomSliderEl.value = 0;
+        bloomValEl.textContent = '0%';
+      }
+
+      toggleUiBtn.addEventListener('click', toggleUi);
+
+      autoBloomToggle.addEventListener('change', (e) => {
+        state.autoBloom = e.target.checked;
+      });
+
+      rebloomBtn.addEventListener('click', () => {
+        triggerRebloom();
+        spawnAuraBurst(state.width * 0.5, state.height * 0.5, 32);
+      });
+
+      flowerCountSlider.addEventListener('input', (e) => {
+        state.flowerCount = parseInt(e.target.value, 10);
+        flowerCountVal.textContent = `${state.flowerCount} ${state.flowerCount === 1 ? 'Lily' : 'Lilies'}`;
+      });
+
+      roseToggle.addEventListener('change', (e) => {
+        state.showRoses = e.target.checked;
+      });
+
+      plumeToggle.addEventListener('change', (e) => {
+        state.showPlumes = e.target.checked;
+      });
+
+      peonyToggle.addEventListener('change', (e) => {
+        state.showPeonies = e.target.checked;
+      });
+
+      gardenRoseToggle.addEventListener('change', (e) => {
+        state.showGardenRoses = e.target.checked;
+      });
+
+      obsidianStarToggle.addEventListener('change', (e) => {
+        state.showObsidianStars = e.target.checked;
+      });
+
+      brailleRoseToggle.addEventListener('change', (e) => {
+        state.showBrailleRoses = e.target.checked;
+      });
+
+      stippleToggle.addEventListener('change', (e) => {
+        state.showStippleFlowers = e.target.checked;
+      });
+
+      meteorToggle.addEventListener('change', (e) => {
+        state.showMeteors = e.target.checked;
+      });
+
+      starburstToggle.addEventListener('change', (e) => {
+        state.showStarbursts = e.target.checked;
+      });
+
+      bloomSliderEl.addEventListener('input', (e) => {
+        state.autoBloom = false;
+        autoBloomToggle.checked = false;
+        const pct = parseInt(e.target.value, 10);
+        state.bloomProgress = pct / 100;
+        bloomValEl.textContent = `${pct}%`;
+      });
+
+      pulseSlider.addEventListener('input', (e) => {
+        state.pulseSpeed = parseInt(e.target.value, 10) / 10;
+        pulseVal.textContent = `${state.pulseSpeed.toFixed(1)}x`;
+      });
+
+      glowSlider.addEventListener('input', (e) => {
+        const pct = parseInt(e.target.value, 10);
+        state.glowIntensity = pct / 100;
+        glowVal.textContent = `${pct}%`;
+      });
+
+      particleSlider.addEventListener('input', (e) => {
+        state.targetParticleCount = parseInt(e.target.value, 10);
+        particleVal.textContent = `${state.targetParticleCount}`;
+        syncSporeCount();
+      });
+
+      paletteBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          paletteBtns.forEach((b) => {
+            b.classList.remove('active-palette', 'bg-blue-500/20', 'border-blue-400/60');
+            b.classList.add('bg-slate-800/40', 'border-slate-700/50');
+          });
+          btn.classList.add('active-palette', 'bg-blue-500/20', 'border-blue-400/60');
+          btn.classList.remove('bg-slate-800/40', 'border-slate-700/50');
+
+          state.hueShift = parseFloat(btn.dataset.hue || '0');
+          state.accentColor = btn.dataset.accent || '#60a5fa';
+          paletteNameEl.textContent = btn.dataset.name || 'Original Blue';
+        });
+      });
+
+      imageUpload.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            state.customImage = img;
+            state.customMode = true;
+            resetProceduralBtn.classList.remove('hidden');
+            resetProceduralBtn.classList.add('flex');
+            showToast('Custom image loaded!');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      resetProceduralBtn.addEventListener('click', () => {
+        state.customMode = false;
+        state.customImage = null;
+        imageUpload.value = '';
+        resetProceduralBtn.classList.add('hidden');
+        resetProceduralBtn.classList.remove('flex');
+        triggerRebloom();
+        showToast('Returned to procedural lily cluster');
+      });
+
+      snapshotBtn.addEventListener('click', () => {
+        try {
+          const link = document.createElement('a');
+          link.download = `bioluminescent-lily-${Date.now()}.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          showToast('PNG snapshot saved!');
+        } catch (err) {
+          showToast('Unable to save snapshot.');
+        }
+      });
+
+      // Keyboard Shortcuts: H to toggle UI, Space to Re-Bloom
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'h' || e.key === 'H') {
+          toggleUi();
+        } else if (e.code === 'Space' && document.activeElement.tagName !== 'BUTTON') {
+          e.preventDefault();
+          triggerRebloom();
+        }
+      });
+
+      // Pointer, Click Aura Burst & Scroll-to-Zoom Interactions (Bouquet remains anchored)
+      function updatePointerPos(clientX, clientY) {
+        state.pointer.x = clientX;
+        state.pointer.y = clientY;
+        state.pointer.normX = (clientX / Math.max(1, state.width)) * 2 - 1;
+        state.pointer.normY = (clientY / Math.max(1, state.height)) * 2 - 1;
+        state.pointer.active = true;
+      }
+
+      canvas.addEventListener('click', (e) => {
+        updatePointerPos(e.clientX, e.clientY);
+        spawnAuraBurst(e.clientX, e.clientY, 24);
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        updatePointerPos(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('deviceorientation', (e) => {
+        if (e.gamma !== null && e.beta !== null) {
+          state.pointer.normX = Math.max(-1, Math.min(1, e.gamma / 30));
+          state.pointer.normY = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
+        }
+      });
+
+      canvas.addEventListener('dblclick', () => {
+        state.bouquet.targetZoom = 1.0;
+        triggerRebloom();
+        spawnAuraBurst(state.width * 0.5, state.height * 0.5, 36);
+      });
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const zoomFactor = e.deltaY < 0 ? 1.08 : 0.92;
+        state.bouquet.targetZoom = Math.max(0.55, Math.min(2.15, state.bouquet.targetZoom * zoomFactor));
+      }, { passive: false });
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          const t = e.touches[0];
+          updatePointerPos(t.clientX, t.clientY);
+          spawnAuraBurst(t.clientX, t.clientY, 24);
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1) {
+          const t = e.touches[0];
+          updatePointerPos(t.clientX, t.clientY);
+        }
+      }, { passive: true });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // Main Animation Loop
+      let lastTimestamp = 0;
+      function animate(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dtMs = Math.min(50, timestamp - lastTimestamp);
+        lastTimestamp = timestamp;
+        const dtSec = dtMs / 1000;
+        const dt = dtMs / 16.6667;
+
+        // Re-sync dimensions if viewport initialized at 0 in an embedded iframe
+        if (state.width <= 1 || state.height <= 1) {
+          resizeCanvas();
+        }
+
+        state.time += dtSec;
+
+        // Advance organic Auto-Bloom lifecycle if enabled
+        if (state.autoBloom) {
+          state.bloomPhaseTime = (state.bloomPhaseTime + dtSec * state.pulseSpeed) % state.cycleDuration;
+          const t = state.bloomPhaseTime / state.cycleDuration;
+
+          if (t < 0.42) {
+            state.bloomProgress = easeInOutCubic(t / 0.42);
+          } else if (t < 0.78) {
+            state.bloomProgress = 1.0;
+          } else {
+            state.bloomProgress = 1.0 - easeInOutCubic((t - 0.78) / 0.22);
+          }
+
+          const pct = Math.round(state.bloomProgress * 100);
+          bloomSliderEl.value = pct;
+          bloomValEl.textContent = `${pct}%`;
+        }
+
+        // Smooth spatial parallax & zoom interpolation
+        state.pointer.smoothX += (state.pointer.normX - state.pointer.smoothX) * 0.07 * dt;
+        state.pointer.smoothY += (state.pointer.normY - state.pointer.smoothY) * 0.07 * dt;
+        state.bouquet.zoom += (state.bouquet.targetZoom - state.bouquet.zoom) * 0.12 * dt;
+
+        // Render active procedural lily cluster or custom uploaded image
+        if (state.customMode && state.customImage) {
+          renderCustomImageBloom(state.customImage, state.bloomProgress);
+        } else {
+          renderBloomingLilyFrame(state.bloomProgress, state.time);
+        }
+
+        // Clear main stage with deep obsidian backdrop
+        ctx.save();
+        ctx.scale(state.dpr, state.dpr);
+        ctx.fillStyle = '#020308';
+        ctx.fillRect(0, 0, state.width, state.height);
+
+        // Moving deep-space monochrome meteor shower, comet dust & starfield backdrop
+        renderCosmosBackdrop(ctx, dtSec, state.time);
+
+        // Ambient deep space radial nebula anchored behind the cluster (subtle counter-parallax)
+        const centerX = state.width * 0.5;
+        const centerY = state.height * 0.5;
+        const nebulaX = centerX - state.pointer.smoothX * 14;
+        const nebulaY = centerY - state.pointer.smoothY * 10;
+        const pulseBreath = 0.88 + 0.12 * Math.sin(state.time * 1.8 * state.pulseSpeed);
+
+        const bgRadius = Math.max(state.width, state.height) * 0.65;
+        const bgGrad = ctx.createRadialGradient(nebulaX, nebulaY, 10, nebulaX, nebulaY, bgRadius);
+        bgGrad.addColorStop(0, `rgba(24, 52, 138, ${0.26 * state.glowIntensity * pulseBreath})`);
+        bgGrad.addColorStop(0.45, `rgba(10, 20, 62, ${0.14 * state.glowIntensity})`);
+        bgGrad.addColorStop(1, 'rgba(2, 3, 8, 0)');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, state.width, state.height);
+
+        // Update and draw background spores
+        for (let i = 0; i < spores.length; i++) {
+          spores[i].update(dt);
+          spores[i].draw(ctx);
+        }
+
+        // Compute responsive scale for the composite bouquet buffers
+        const baseScale = Math.min(
+          (state.width * 0.96) / sharpCanvas.width,
+          (state.height * 0.96) / sharpCanvas.height
+        );
+        const finalScale = baseScale * state.bouquet.zoom;
+        const drawW = sharpCanvas.width * finalScale;
+        const drawH = sharpCanvas.height * finalScale;
+
+        // Subtle spatial perspective tilt around the anchored center
+        const spatialShiftX = state.pointer.smoothX * 10;
+        const spatialShiftY = state.pointer.smoothY * 7;
+        const spatialRoll = state.pointer.smoothX * 0.022;
+
+        // Composite sharp + multi-pass soft bloom with additive screen blending & hue shift
+        ctx.save();
+        ctx.translate(centerX + spatialShiftX, centerY + spatialShiftY);
+        ctx.rotate(spatialRoll);
+        if (state.hueShift !== 0) {
+          ctx.filter = `hue-rotate(${state.hueShift}deg)`;
+        }
+
+        // Wide atmospheric aura pass (20% softer glow)
+        if (state.glowIntensity > 0.01) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = Math.min(1, 0.52 * state.glowIntensity * pulseBreath);
+          ctx.drawImage(blurWideCanvas, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+          ctx.restore();
+
+          // Tight inner soft glow pass (20% softer glow)
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = Math.min(1, 0.68 * state.glowIntensity * pulseBreath);
+          ctx.drawImage(blurNearCanvas, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+          ctx.restore();
+        }
+
+        // Crisp halftone dot-matrix foreground pass
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.96;
+        ctx.drawImage(sharpCanvas, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+        ctx.restore();
+
+        ctx.restore();
+
+        // Update and draw click/tap sparkle bursts
+        for (let i = burstParticles.length - 1; i >= 0; i--) {
+          burstParticles[i].update(dt);
+          burstParticles[i].draw(ctx);
+          if (burstParticles[i].life <= 0) {
+            burstParticles.splice(i, 1);
+          }
+        }
+
+        ctx.restore();
+        requestAnimationFrame(animate);
+      }
+
+      // Start immediately once DOM & buffers are ready
+      function startApp() {
+        initOffscreenBuffers();
+        initCosmosBackdrop();
+        resizeCanvas();
+        syncSporeCount();
+        requestAnimationFrame(animate);
+      }
+
+      if (document.readyState === 'complete') {
+        startApp();
+      } else {
+        window.addEventListener('load', startApp);
+      }
+    })();
+  </script>
+</body>
+</html>
